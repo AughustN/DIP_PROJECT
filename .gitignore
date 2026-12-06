@@ -1,0 +1,46 @@
+# Only the six 1.x folders, README.md and .gitignore are tracked.
+# Everything else at the root is ignored until it is explicitly added here.
+/*
+!/1.1 Doc/
+!/1.2 BTLN/
+!/1.3. Slide/
+!/1.4. Reference/
+!/1.5 Data/
+!/1.6 SourceCode/
+!/README.md
+!/.gitignore
+
+# 1.1 Doc: only main.pdf and the .tex sources in latex/
+/1.1 Doc/*
+!/1.1 Doc/main.pdf
+!/1.1 Doc/latex/
+/1.1 Doc/latex/*
+!/1.1 Doc/latex/*.tex
+
+# 1.3. Slide: only the .pptx deck
+/1.3. Slide/*
+!/1.3. Slide/*.pptx
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bbl-SAVE-ERROR
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+biber.out
+
+# Python
+__pycache__/
+*.pyc
+
+# Office lock files
+~$*

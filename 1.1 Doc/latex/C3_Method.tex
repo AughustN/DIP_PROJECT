@@ -1,0 +1,148 @@
+% ============================================================
+% Chương 3. Phương pháp: MedSigLIP
+% Nguồn chính: MedGemma bản Nature Medicine + Supplementary (sellergren2026natmed: Methods, Bảng S3, S5),
+% báo cáo kỹ thuật arXiv (sellergren2025medgemma: Bảng 1, 15, 16 được cắt làm hình),
+% Med-Gemini (yang2024medgemini, Mục 2) cho quy trình dữ liệu, SigLIP (zhai2023siglip) cho hàm mất mát.
+% Bản nháp cũ: ../.backup_format/C3_Method_draft_before_medsiglip.tex
+% ============================================================
+
+\chapter{Phương pháp}
+\label{chap:method}
+
+MedSigLIP~\cite{sellergren2026natmed,sellergren2025medgemma} là bộ mã hóa ảnh y khoa 400 triệu tham số, được tinh chỉnh từ SigLIP-400M~\cite{zhai2023siglip} và dùng chung cho mọi chuyên khoa. Hình~\ref{fig:c3-pipeline} đặt quy trình của MedSigLIP lên framework ở Mục~\ref{subsec:framework}, gồm giai đoạn offline chuẩn bị dữ liệu và giai đoạn online huấn luyện, suy luận.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bx/.style={draw=black!70, rounded corners=2pt, fill=white, align=center, font=\small, minimum height=1.25cm, text width=#1, inner sep=3pt},
+  bx/.default=3.6cm,
+  key/.style={draw=blue!55!black, line width=1.1pt, rounded corners=2pt, fill=blue!6, align=center, font=\small, minimum height=1.25cm, text width=#1, inner sep=3pt},
+  key/.default=3.3cm,
+  ar/.style={-{Stealth[length=2.2mm]}, black!70, line width=0.8pt},
+  grp/.style={draw=black!45, dashed, rounded corners=4pt, inner sep=8pt},
+  gl/.style={font=\small\bfseries, anchor=south west, text=black!75}
+]
+% Giai doan offline
+\node[bx=3.9cm] (src) at (0,0) {\textbf{Nguồn dữ liệu}\\9 tập, 4 chuyên khoa\\$\approx$ 33 triệu cặp};
+\node[bx=3.9cm, right=1.0cm of src] (pair) {\textbf{Ghép cặp và chọn lọc}\\báo cáo, nhãn $\rightarrow$ câu,\\chú thích};
+\node[bx=3.9cm, right=1.0cm of pair] (pre) {\textbf{Tiền xử lý ảnh}\\đệm, đưa về 896$\times$896;\\CT: 3 cửa sổ $\rightarrow$ RGB};
+\draw[ar] (src) -- (pair);
+\draw[ar] (pair) -- (pre);
+\node[grp, fit=(src)(pair)(pre)] (off) {};
+\node[gl] at (off.north west) {Giai đoạn offline (Bước 1)};
+% Giai doan online
+\node[bx=3.1cm] (init) at (0,-3.4) {\textbf{SigLIP-400M}\\khởi tạo hai tháp};
+\node[key=3.7cm, right=0.8cm of init] (ft) {\textbf{Tinh chỉnh}\\WebLI + y khoa 2\%\\ảnh 896$\times$896};
+\node[bx=3.1cm, right=0.8cm of ft] (rel) {\textbf{MedSigLIP}\\phát hành ở\\448$\times$448};
+\node[bx=3.1cm, right=0.8cm of rel] (use) {\textbf{Sử dụng}\\zero-shot,\\linear probe};
+\draw[ar] (init) -- (ft);
+\draw[ar] (ft) -- (rel);
+\draw[ar] (rel) -- (use);
+\node[grp, fit=(init)(ft)(rel)(use)] (on) {};
+\node[gl, anchor=north west] at (on.south west) {Giai đoạn online (Bước 2 đến Bước 7)};
+\draw[ar] (pre.south) -- ++(0,-0.75) -| (ft.north);
+\end{tikzpicture}}
+\caption[Quy trình xây dựng và sử dụng MedSigLIP]{Quy trình xây dựng và sử dụng MedSigLIP. Ô viền xanh là bước thích nghi miền y khoa (Bước~5), phần khác biệt chính so với SigLIP. Nguồn: nhóm tổng hợp từ~\cite{sellergren2026natmed,sellergren2025medgemma,yang2024medgemini}.}
+\label{fig:c3-pipeline}
+\end{figure}
+
+% ------------------------------------------------------------
+\section{Giai đoạn offline: chuẩn bị dữ liệu}
+\label{sec:c3-offline}
+
+\paragraph{Nguồn dữ liệu.} Dữ liệu tinh chỉnh gồm hơn 33 triệu cặp ảnh-văn bản: khoảng 635 nghìn cặp thuộc nhiều loại ảnh y khoa và 32,6 triệu mảnh ảnh mô bệnh học (Hình~\ref{fig:c3-data})~\cite{sellergren2025medgemma}. Các tập dữ liệu trải trên bốn nhóm: chẩn đoán hình ảnh (X-quang ngực MIMIC-CXR, X-quang khớp gối, lát cắt CT và MRI), mô bệnh học, da liễu và nhãn khoa (ảnh đáy mắt EyePACS), cùng ảnh y khoa từ bài báo (PMC). Quy trình dữ liệu bám sát Med-Gemini~\cite{yang2024medgemini}; so với Med-Gemini, MedGemma bổ sung thêm 184.852 ảnh đáy mắt, 51.049 ảnh da liễu thuộc 210 bệnh, cùng 54.573 lát cắt CT và 47.622 lát cắt MRI~\cite{sellergren2026natmed}. Số lượng mẫu không phản ánh tỷ trọng khi huấn luyện: mảnh mô bệnh học được lấy mẫu thưa, nên trong phần dữ liệu y khoa, chẩn đoán hình ảnh chiếm 60,95\%, nhãn khoa 28,7\%, PMC 6,05\%, còn mô bệnh học và da liễu mỗi loại chỉ 2,15\%~\cite{sellergren2026natmed}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/hinh_3_medgemma_t1.png}
+\caption[Dữ liệu ảnh y khoa dùng để huấn luyện MedGemma và MedSigLIP]{Dữ liệu ảnh y khoa dùng để huấn luyện MedGemma. Các tập có nhãn ``Vision'' ở cột \emph{Training stages} được dùng để tinh chỉnh bộ mã hóa ảnh, tức để tạo ra MedSigLIP. Nguồn: Sellergren và cộng sự~\cite{sellergren2025medgemma}, Bảng~1 (trích các dòng dữ liệu ảnh).}
+\label{fig:c3-data}
+\end{figure}
+
+\paragraph{Ghép cặp và chọn lọc.} Phần lớn dữ liệu y khoa không có sẵn chú thích dạng câu, nên văn bản đi kèm được tạo theo ba cách. Với X-quang ngực, CT và MRI, văn bản là báo cáo chẩn đoán dạng tự do. Với dữ liệu chỉ có nhãn, nhãn được chuyển thành câu; chẳng hạn ở EyePACS, một ảnh có vi phình mạch và xuất huyết được gán câu ``microaneurysm is present, hemorrhage is present'', còn mắt lành được gán ``no diabetic retinopathy related lesion''~\cite{yang2024medgemini}. Với SLAKE, chú thích được sinh từ các cặp hỏi-đáp; với mô bệnh học, chú thích của mỗi mảnh được tạo từ thông tin của cả lam kính và nhãn vùng của mảnh đó~\cite{sellergren2026natmed}. Khâu chọn lọc nhằm giữ cho ảnh và văn bản thật sự khớp nhau: lát cắt CT và MRI chỉ được chọn khi báo cáo nhắc tới đúng lát cắt đó kèm một dấu hiệu bất thường~\cite{sellergren2026natmed}, và chú thích là câu nhắc tới lát cắt cộng với câu ngay sau nó~\cite{yang2024medgemini}; với PMC, chỉ giữ các hình gồm một khung ảnh duy nhất, loại bỏ hình ghép nhiều khung~\cite{sellergren2026natmed}.
+
+\paragraph{Tiền xử lý ảnh.} Ảnh được đệm để giữ tỷ lệ khung rồi đưa về 896$\times$896, giá trị điểm ảnh chuẩn hóa về $[-1, 1]$~\cite{sellergren2026natmed,yang2024medgemini}. Riêng ảnh CT được chiếu qua ba cửa sổ hiển thị đặt sẵn rồi ghép vào ba kênh RGB, để làm nổi bật đồng thời ba nhóm mô: (1) xương và phổi, độ rộng cửa sổ 2250, mức cửa sổ $-100$; (2) mô mềm, 350 và 40; (3) não, 80 và 40~\cite{sellergren2026natmed}.
+
+% ------------------------------------------------------------
+\section{Giai đoạn online: huấn luyện và suy luận}
+\label{sec:c3-online}
+
+\subsection{Kiến trúc hai tháp}
+\label{subsec:c3-kientruc}
+
+MedSigLIP giữ nguyên kiến trúc của SigLIP-400M~\cite{sellergren2026natmed}. Bộ mã hóa ảnh (Bước~2) là SoViT-400m/14, một ViT có hình dạng được tối ưu theo ngân sách tính toán~\cite{alabdulmohsin2023sovit,zhai2023siglip}; bộ mã hóa văn bản (Bước~3) là Transformer của SigLIP. Cả hai cho ra vector được chuẩn hóa $x_i$, $y_j$ như \eqref{eq:embedding}. Với mảnh ảnh $14 \times 14$, ảnh 896$\times$896 tương ứng $64 \times 64 = 4096$ mảnh, còn ảnh 448$\times$448 tương ứng $32 \times 32 = 1024$ mảnh (nhóm tự tính).
+
+\subsection{Hàm mất mát sigmoid}
+\label{subsec:c3-loss}
+
+CLIP căn chỉnh hai tháp bằng hàm mất mát softmax trên một batch $\mathcal{B}$~\cite{zhai2023siglip}:
+\begin{equation}
+  \mathcal{L}_{\text{softmax}} = -\frac{1}{2|\mathcal{B}|} \sum_{i=1}^{|\mathcal{B}|} \left(
+    \log \frac{e^{t\, x_i \cdot y_i}}{\sum_{j=1}^{|\mathcal{B}|} e^{t\, x_i \cdot y_j}}
+    +
+    \log \frac{e^{t\, x_i \cdot y_i}}{\sum_{j=1}^{|\mathcal{B}|} e^{t\, x_j \cdot y_i}}
+  \right).
+  \label{eq:softmax-loss}
+\end{equation}
+Mẫu số chuẩn hóa trên toàn batch, và phải tính hai lần (theo ảnh và theo văn bản). Khi batch được chia cho nhiều thiết bị, mọi embedding phải được thu thập về và ma trận tương đồng $|\mathcal{B}| \times |\mathcal{B}|$ phải nằm trọn trong bộ nhớ.
+
+SigLIP thay bằng bài toán phân loại nhị phân trên từng tổ hợp ảnh-văn bản~\cite{zhai2023siglip}:
+\begin{equation}
+  \mathcal{L}_{\text{sigmoid}} = -\frac{1}{|\mathcal{B}|} \sum_{i=1}^{|\mathcal{B}|} \sum_{j=1}^{|\mathcal{B}|} \log \sigma\big( z_{ij} ( t\, x_i \cdot y_j + b ) \big),
+  \label{eq:sigmoid-loss}
+\end{equation}
+trong đó $\sigma$ là hàm sigmoid, $z_{ij} = 1$ nếu $i = j$ (cặp dương) và $z_{ij} = -1$ nếu $i \neq j$ (cặp âm), $t = e^{t'}$ là nhiệt độ và $b$ là độ lệch, cả hai đều được học. Vì cặp âm chiếm $|\mathcal{B}|^2 - |\mathcal{B}|$ trong $|\mathcal{B}|^2$ tổ hợp, SigLIP khởi tạo $t' = \log 10$ và $b = -10$ để mô hình ban đầu dự đoán ``không khớp'' cho mọi tổ hợp, tránh các bước cập nhật quá lớn lúc đầu\footnote{Công thức trong bài gốc viết $\log \frac{1}{1 + e^{z_{ij}(-t\, x_i \cdot y_j + b)}}$, nhưng mã giả của cùng bài tính \texttt{logits = dot(zimg, ztxt.T) * t + b}. Chỉ dạng sau khớp với khởi tạo $b = -10$, nên báo cáo dùng dạng \eqref{eq:sigmoid-loss}.}.
+
+Mỗi số hạng của \eqref{eq:sigmoid-loss} chỉ phụ thuộc vào một tổ hợp, nên không còn mẫu số toàn batch và chỉ cần tính một lượt. Batch có thể được xử lý theo từng khối trên mỗi thiết bị, nên bộ nhớ đỉnh giảm từ $|\mathcal{B}|^2$ xuống $b^2$, với $b$ là batch trên mỗi thiết bị~\cite{zhai2023siglip}. Hình~\ref{fig:sigmoid-example} minh họa cách tính trên bốn cặp: cặp âm $(T_1, I_3)$ có độ tương đồng $0{,}81$, logit $11{,}57$, bị phạt $11{,}57$, trong khi các tổ hợp đã được đánh giá đúng gần như không bị phạt. Về hiệu quả, sigmoid vượt softmax rõ rệt khi batch nhỏ hơn 16 nghìn, và cả hai bão hòa quanh 32 nghìn; trên 4 chip TPUv4, SigLIP chạy được batch 4096 trong khi CLIP chỉ chạy được 2048~\cite{zhai2023siglip}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/hinh_1_2a_sigmoid_loss.png}
+  \caption[Ví dụ tính hàm mất mát sigmoid]{Ví dụ tính \eqref{eq:sigmoid-loss} trên bốn cặp ảnh-văn bản với $t = 14{,}28$ và $b = 0$ (chọn để dễ tính, không phải giá trị khởi tạo của SigLIP). Viền xanh đánh dấu cặp dương. Nhóm tự vẽ.}
+  \label{fig:sigmoid-example}
+\end{figure}
+
+\subsection{Thích nghi miền y khoa}
+\label{subsec:c3-thichnghi}
+
+Đây là bước tạo ra MedSigLIP (Bước~5). Bộ mã hóa SigLIP-400M được tinh chỉnh trên dữ liệu y khoa ở Mục~\ref{sec:c3-offline}. Điểm then chốt là dữ liệu gốc của SigLIP như WebLI \emph{vẫn được giữ lại}, còn dữ liệu y khoa chỉ chiếm 2\% hỗn hợp huấn luyện, nhằm ``giữ hiệu năng sẵn có của SigLIP''~\cite{sellergren2026natmed}. Cách trộn này hướng tới việc học thêm đặc trưng y khoa mà không đánh đổi năng lực trên ảnh tự nhiên; theo nhận định của nhóm, đây là lời giải cho hiện tượng quên thảm họa mà BiomedCLIP đã cảnh báo~\cite{zhang2025biomedclip}.
+
+Bên trong phần 2\% này, quy mô các tập chênh lệch rất lớn, nên trọng số lấy mẫu được chọn bằng một quy trình lặp theo kết quả kiểm định~\cite{sellergren2026natmed}. Trọng số ban đầu tỷ lệ với số mẫu của mỗi tập. Sau mỗi lượt huấn luyện, đường kiểm định được theo dõi trên năm tác vụ: phân loại X-quang ngực, mảnh mô bệnh học, bệnh võng mạc đái tháo đường, bệnh da, và zero-shot trên ImageNet để canh năng lực tổng quát. Tập nào bị quá khớp thì giảm trọng số về đúng lượng mẫu đã thấy tại thời điểm đạt đỉnh; tập nào vẫn còn cải thiện ở cuối thì nhân đôi trọng số. Quy trình dừng khi mọi chuyên khoa cùng đạt đỉnh vào cuối quá trình huấn luyện. Tỷ lệ cuối cùng chính là phân bố đã nêu ở Mục~\ref{sec:c3-offline}.
+
+Mô hình được huấn luyện ở 896$\times$896 để dùng chung với MedGemma. Do nhiều tác vụ y khoa vẫn đạt kết quả tốt ở 448$\times$448, bản MedSigLIP phát hành dùng độ phân giải này: trọng số giữ nguyên, chỉ lấy mẫu thưa positional embedding để khớp với số mảnh ít hơn~\cite{sellergren2026natmed}. Cả báo cáo kỹ thuật lẫn bản công bố trên Nature Medicine đều không nêu rõ hàm mất mát dùng khi tinh chỉnh; vì việc tinh chỉnh tiếp tục trên hỗn hợp có WebLI với cùng kiến trúc, nhóm cho rằng nhiều khả năng đó vẫn là \eqref{eq:sigmoid-loss}, nhưng đây là nhận định của nhóm.
+
+\subsection{Suy luận phân loại}
+\label{subsec:c3-suyluan}
+
+MedSigLIP được dùng theo hai cách (Bước~6)~\cite{sellergren2026natmed}.
+\begin{itemize}
+  \item \emph{Zero-shot.} Mỗi lớp $k$ được mô tả bằng một hoặc nhiều prompt $T_{k,1}, \dots, T_{k,M_k}$; embedding của các prompt được lấy trung bình thành $\bar{y}_k = \frac{1}{M_k} \sum_m g(T_{k,m})$. Điểm của lớp $k$ là độ tương đồng cosine giữa $x$ và $\bar{y}_k$, sau đó softmax được áp dụng trên các lớp để ra xác suất, như \eqref{eq:zeroshot}. Với da liễu, prompt chính là tên bệnh.
+  \item \emph{Linear probe.} Chỉ dùng bộ mã hóa ảnh: embedding ảnh của tập huấn luyện được dùng để học một hồi quy logistic (bộ giải SAGA), siêu tham số chọn trên tập kiểm định.
+\end{itemize}
+
+% ------------------------------------------------------------
+\section{Kết quả}
+\label{sec:c3-ketqua}
+
+MedSigLIP được đánh giá trên bốn chuyên khoa bằng AUC (Bước~7); với bài toán nhiều lớp, AUC được tính theo kiểu một lớp so với phần còn lại. Mô hình đối chứng là các mô hình chuyên biệt của Google: CXR Foundation (dựa trên ELIXR~\cite{xu2023elixr}), Derm Foundation và Path Foundation~\cite{sellergren2026natmed}.
+
+\paragraph{X-quang ngực.} Trên 13 dấu hiệu của tập kiểm tra CheXpert (Hình~\ref{fig:c3-t16}), AUC zero-shot trung bình của MedSigLIP là 0,844, cao hơn CXR Foundation (0,824) dù chỉ dùng ảnh 448$\times$448 so với 1280$\times$1280. Mức tăng rõ nhất ở gãy xương (0,708 so với 0,637), một dấu hiệu vốn khó phát hiện. MedSigLIP vẫn thua ở một số dấu hiệu như ``pleural other'' (0,650 so với 0,729) và thiết bị hỗ trợ (0,852 so với 0,894). Với linear probe trên 7 dấu hiệu của CheXpert và CXR14, MedSigLIP cho kết quả tốt khi tập huấn luyện có từ 512 ảnh trở lên.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/hinh_3_medgemma_t16.png}
+\caption[AUC zero-shot trên X-quang ngực của MedSigLIP]{AUC zero-shot trên 13 dấu hiệu X-quang ngực của MedSigLIP và CXR Foundation (HAI-DEF, dựa trên ELIXR). Nguồn: Sellergren và cộng sự~\cite{sellergren2025medgemma}, Bảng~16.}
+\label{fig:c3-t16}
+\end{figure}
+
+\paragraph{Da liễu, nhãn khoa và mô bệnh học.} Kết quả ở Hình~\ref{fig:c3-t15}. Trên 79 bệnh da, zero-shot của MedSigLIP (0,851) đã vượt Derm Foundation dùng linear probe (0,843), và linear probe của MedSigLIP đạt 0,881. Với phân loại 5 mức bệnh võng mạc đái tháo đường, linear probe (0,857) cao hơn zero-shot (0,759) 9,8\%; chưa có mô hình chuyên biệt để so sánh. Trên 8 tác vụ mô bệnh học, MedSigLIP đạt trung bình 0,870 (zero-shot) và 0,878 (linear probe), vẫn thấp hơn Path Foundation (0,897). Khi so với các bộ mã hóa chuyên cho mô bệnh học (H-optimus-0, UNI, Virchow2) trên bốn tập công khai, MedSigLIP không dẫn đầu ở tập nào và thấp nhất ở PatchCamelyon (0,878 so với 0,937--0,943) và CRC-100k (0,940 so với 0,944--0,967)~\cite{sellergren2026natmed}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/hinh_3_medgemma_t15.png}
+\caption[AUC của MedSigLIP trên da liễu, nhãn khoa và mô bệnh học]{AUC của MedSigLIP trên da liễu, nhãn khoa và mô bệnh học, so với Derm Foundation và Path Foundation (HAI-DEF). Nguồn: Sellergren và cộng sự~\cite{sellergren2025medgemma}, Bảng~15.}
+\label{fig:c3-t15}
+\end{figure}
+
+\paragraph{Nhận xét.} Một mô hình duy nhất đạt mức ngang hoặc vượt các mô hình chuyên biệt cho từng chuyên khoa, kể cả khi chỉ dùng zero-shot so với linear probe của mô hình chuyên biệt. Ngoại lệ là mô bệnh học, nơi các mô hình chuyên biệt vẫn tốt hơn; nhóm tác giả cũng thừa nhận đây là hướng cần cải thiện~\cite{sellergren2026natmed}. Theo nhận định của nhóm, điều này phù hợp với việc mô bệnh học chỉ chiếm 2,15\% phần dữ liệu y khoa khi tinh chỉnh. Hạn chế của kết quả gốc là không so sánh trực tiếp MedSigLIP với SigLIP-400M ban đầu, nên chưa đo được riêng phần đóng góp của bước thích nghi miền. Chương~4 thực hiện phép so sánh này.

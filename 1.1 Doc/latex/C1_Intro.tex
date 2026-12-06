@@ -1,0 +1,303 @@
+% ============================================================
+% Chương 1. Giới thiệu
+% Dùng: \include{C1_Intro} trong file chính.
+% Phần cơ chế hàm mất mát (softmax, sigmoid) đã chuyển sang C3_Method.tex.
+% ============================================================
+
+\chapter{Giới thiệu}
+\label{chap:intro}
+
+\section{Bối cảnh chung}
+\label{sec:boicanh}
+
+Phân loại ảnh là bài toán gán một hoặc nhiều nhãn ngữ nghĩa cho ảnh đầu vào dựa trên nội dung thị giác của nó, thường thuộc một tập lớp xác định trước (closed-set). Đây là tác vụ cốt lõi của các hệ thống thị giác trong chẩn đoán ảnh y khoa, nông nghiệp thông minh và viễn thám \cite{li2022elevater,sellergren2025medgemma,mohanty2016plantvillage,helber2019eurosat} (Hình~\ref{fig:ungdung}). Với sự phát triển của các mô hình thị giác-ngôn ngữ (VLM) như CLIP \cite{radford2021clip}, tác vụ này đã mở rộng sang phân loại zero-shot trên không gian nhãn mở nhờ học tương phản, nhưng vẫn gặp nút thắt về chi phí tính toán do chuẩn hóa Softmax toàn cục \cite{zhang2024vlmsurvey,zhai2023siglip}. SigLIP giải quyết hạn chế này bằng hàm mất mát Sigmoid tính độc lập trên từng cặp ảnh-văn bản, giúp quá trình học không gian biểu diễn chung trở nên nhẹ và hiệu quả hơn \cite{zhai2023siglip}. Tuy nhiên, khoảng cách miền (domain gap) lớn giữa ảnh tự nhiên và dữ liệu lâm sàng khiến các mô hình tổng quát khó đạt độ tin cậy cao khi áp dụng trực tiếp vào y tế \cite{zhao2025clipmed}. Kế thừa nền tảng từ SigLIP, MedSigLIP thực hiện chuyển giao tri thức sang miền y khoa bằng cách tiếp tục huấn luyện trên các cặp ảnh-văn bản y tế đa phương thức (X-quang ngực, da liễu, nhãn khoa, mô bệnh học, lát cắt CT và MRI), đồng thời kết hợp dữ liệu ảnh tự nhiên để duy trì khả năng biểu diễn tổng quát \cite{sellergren2025medgemma}. Nhờ cơ chế học và thích nghi miền này, MedSigLIP căn chỉnh hiệu quả đặc trưng thị giác chuyên sâu với thuật ngữ lâm sàng, tạo nền tảng hiệu quả cho phân loại zero-shot và thích nghi dữ liệu ít nhãn trong chẩn đoán hình ảnh \cite{sellergren2025medgemma}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.25\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/hinh_1_0a_cxr_medgemma.png}
+    \caption{Y khoa}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.38\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/hinh_1_0b_plantvillage_tomato.png}
+    \caption{Nông nghiệp}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.31\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/hinh_1_0c_eurosat_patches.png}
+    \caption{Viễn thám}
+  \end{subfigure}
+  \caption[Ảnh đầu vào của bài toán phân loại ảnh trong ba lĩnh vực]{Ảnh đầu vào của bài toán phân loại ảnh trong ba lĩnh vực. (a) Ảnh X-quang ngực, bác sĩ kết luận đông đặc thùy dưới phổi trái kèm tràn dịch màng phổi trái. Nguồn: \textcite{sellergren2025medgemma}. (b) Lá cà chua trong bộ PlantVillage: đốm vi khuẩn (29), đốm vòng (30), mốc sương (31), virus khảm (36), virus xoăn vàng lá (37) và lá khỏe (38). Nguồn: \textcite{mohanty2016plantvillage}. (c) Ảnh vệ tinh Sentinel-2, mỗi khung là một mảnh ảnh được gán lớp sử dụng đất: đất trồng cây hằng năm, sông, đường cao tốc, khu công nghiệp và khu dân cư. Nguồn: \textcite{helber2019eurosat}.}
+  \label{fig:ungdung}
+\end{figure}
+
+\subsection{CLIP và không gian biểu diễn chung của ảnh và văn bản}
+\label{subsec:pretrain}
+
+CLIP \cite{radford2021clip} mở đầu hướng dùng văn bản thay cho nhãn. Hai bộ mã hóa, một cho ảnh và một cho văn bản, được huấn luyện trên 400 triệu cặp ảnh-văn bản thu thập từ internet, và mô hình thu được phân loại zero-shot tốt trên 36 tác vụ nhận diện mà không cần tinh chỉnh \cite{zhang2024vlmsurvey}. SigLIP và MedSigLIP giữ nguyên khung này.
+
+Cụ thể, bộ mã hóa ảnh $f(\cdot)$ biến một ảnh $I$ thành một vector $d$ chiều, bộ mã hóa văn bản $g(\cdot)$ biến một câu $T$ thành một vector cùng số chiều, và cả hai được chuẩn hóa về độ dài bằng 1:
+\begin{equation}
+  x = \frac{f(I)}{\lVert f(I) \rVert_2}, \qquad y = \frac{g(T)}{\lVert g(T) \rVert_2}.
+  \label{eq:embedding}
+\end{equation}
+Mức độ khớp giữa ảnh và câu được đo bằng tích vô hướng $x \cdot y$, chính là độ tương đồng cosine.
+
+Hình~\ref{fig:pretrain} minh họa quá trình huấn luyện. Với một batch gồm $N$ cặp ảnh-văn bản, độ tương đồng giữa mọi ảnh và mọi văn bản tạo thành ma trận $N \times N$. Các ô trên đường chéo, như $I_1 \cdot T_1$, là \emph{cặp dương} và được kéo lại gần nhau; các ô còn lại, như $I_1 \cdot T_2$, là \emph{cặp âm} và bị đẩy ra xa. Sau nhiều batch, mỗi ảnh nằm gần mô tả đúng của nó và xa các mô tả còn lại. Nhờ đó, mô hình phân loại được ảnh mà không cần ảnh gán nhãn: mỗi lớp được viết thành một câu mô tả, ảnh được gán vào lớp có câu mô tả gần nhất, và thêm một lớp mới chỉ cần thêm một câu. Cách này gọi là \emph{phân loại zero-shot} \cite{radford2021clip}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/hinh_1_1_clip_medical.pdf}
+  \caption{Tiền huấn luyện ảnh-văn bản: ma trận độ tương đồng giữa $N$ ảnh và $N$ văn bản trong một batch, các cặp dương nằm trên đường chéo. Nguồn: \textcite{zhao2025clipmed}.}
+  \label{fig:pretrain}
+\end{figure}
+
+\subsection{Từ CLIP đến SigLIP: thay softmax bằng sigmoid}
+\label{subsec:phattrien}
+
+Điểm yếu của CLIP là chi phí huấn luyện: một phiên bản CLIP lớn cần 256 GPU V100 trong 288 giờ \cite{zhang2024vlmsurvey}. Một phần chi phí này đến từ hàm mất mát softmax. Xác suất của mỗi cặp được chuẩn hóa theo cả hàng và cột của ma trận $N \times N$, nên khi chia batch cho nhiều thiết bị phải gom embedding từ mọi thiết bị và giữ toàn bộ ma trận trong bộ nhớ; bộ nhớ vì vậy tăng theo bình phương kích thước batch \cite{zhai2023siglip}. Trong khi đó, batch lại cần lớn để mỗi ảnh có nhiều cặp âm \cite{zhai2023siglip}.
+
+SigLIP \cite{zhai2023siglip} giữ nguyên kiến trúc hai bộ mã hóa và cách phân loại zero-shot của CLIP, chỉ đổi hàm mất mát: mỗi ô của ma trận được xét như một bài toán nhị phân độc lập, khớp hay không khớp, với hàm sigmoid. Không còn phép chuẩn hóa trên toàn batch, và kích thước batch được tách khỏi định nghĩa của bài toán. Thay đổi nhỏ này đem lại ba lợi ích \cite{zhai2023siglip}:
+\begin{itemize}
+  \item \textbf{Nhẹ bộ nhớ.} Mỗi thiết bị chỉ tính khối của mình rồi chuyền embedding văn bản cho thiết bị kề, không cần gom cả batch. Với cùng bốn chip TPU-v4 và mô hình cỡ Base, SigLIP huấn luyện được batch 4.096, trong khi CLIP chỉ được 2.048.
+  \item \textbf{Tốt hơn khi batch nhỏ.} Với batch dưới 16 nghìn, sigmoid cho kết quả tốt hơn hẳn softmax. Hiệu năng bão hòa ở khoảng 32 nghìn, nên không cần batch cực lớn.
+  \item \textbf{Rẻ.} Kết hợp với LiT \cite{zhai2022lit}, tức khóa bộ mã hóa ảnh đã tiền huấn luyện, SigLIP đạt 84,5\% độ chính xác zero-shot trên ImageNet chỉ với bốn chip TPU-v4 trong hai ngày.
+\end{itemize}
+Chi tiết của hai hàm mất mát được trình bày ở Chương~3.
+
+\subsection{Ví dụ minh họa: phân loại zero-shot}
+\label{subsec:vidu}
+
+Xét một ảnh đầu vào $I$ và tập $K$ lớp $\mathcal{C} = \{c_1, \dots, c_K\}$. Quá trình phân loại zero-shot gồm hai bước, ứng với hai khối (2) và (3) trong Hình~\ref{fig:zeroshot}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.65\linewidth]{figures/hinh_1_4_zeroshot.pdf}
+  \caption{Phân loại zero-shot. Nguồn: \textcite{radford2021clip}.}
+  \label{fig:zeroshot}
+\end{figure}
+
+Ở khối (2), mỗi lớp $c_k$ được viết thành một câu mô tả $T_k$ theo một \emph{mẫu câu}, chẳng hạn ``a photo of a \{$c_k$\}'', rồi được bộ mã hóa văn bản biến thành vector $y_k$ theo \eqref{eq:embedding}. Trong hình, các vector này là dãy ô $T_1, \dots, T_N$, với $N$ là số lớp ($K$ trong báo cáo). Tập vector này đóng vai trò bộ phân loại, được tạo ra mà không cần ảnh gán nhãn nào.
+
+Ở khối (3), bộ mã hóa ảnh biến ảnh $I$ thành vector $x$ (ô $I_1$), và ảnh được so với từng lớp bằng tích vô hướng:
+\begin{equation}
+  s_k = x \cdot y_k, \qquad \hat{k} = \arg\max_{k \in \{1, \dots, K\}} s_k, \qquad \hat{c} = c_{\hat{k}},
+  \label{eq:zeroshot}
+\end{equation}
+trong đó $s_k$ là điểm tương đồng giữa ảnh và câu mô tả của lớp $c_k$, $\hat{k}$ là chỉ số của lớp có điểm cao nhất (phép $\arg\max$ trả về chỉ số, không trả về giá trị $s_k$), và $\hat{c}$ là nhãn dự đoán. Trong hình, ô $I_1 \cdot T_3$ (tô xanh) có giá trị lớn nhất, nên $\hat{k} = 3$ và đầu ra là lớp ``dog''.
+
+\subsection{Từ SigLIP đến MedSigLIP: thích nghi sang miền y khoa}
+\label{subsec:ungdung}
+
+Phân loại zero-shot đặc biệt hữu ích trong y khoa, vì gán nhãn ảnh y khoa đòi hỏi chuyên gia và tốn nhiều công sức, trong khi báo cáo chẩn đoán đi kèm ảnh vốn có sẵn từ quy trình khám chữa bệnh \cite{zhao2025clipmed}. Tuy nhiên, mô hình học trên ảnh tự nhiên chưa đủ cho bài toán này: nó nhận ra được loại ảnh, như X-quang ngực, nhũ ảnh hay X-quang gối (Hình~\ref{fig:modality}), nhưng phân biệt bệnh lý đòi hỏi nhận ra những dấu hiệu tinh vi hơn, như khối u hay gãy xương \cite{zhao2025clipmed}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/hinh_1_5_modality.pdf}
+  \caption{Nhận diện loại ảnh y khoa bằng phân loại zero-shot với mô hình tiền huấn luyện trên ảnh và chú thích thu thập từ internet. Nguồn: \textcite{zhao2025clipmed}.}
+  \label{fig:modality}
+\end{figure}
+
+\textcite{zhao2025clipmed} chỉ ra ba khó khăn khi đưa mô hình kiểu CLIP sang ảnh y khoa:
+\begin{itemize}
+  \item \emph{Đặc trưng đa tỉ lệ.} Một nốt phổi có thể chỉ chiếm phần nhỏ của ảnh X-quang nhưng quyết định chẩn đoán, và báo cáo y khoa gồm nhiều câu mô tả từng vùng riêng; căn chỉnh chỉ ở mức toàn ảnh dễ bỏ sót thông tin cục bộ.
+  \item \emph{Khan hiếm dữ liệu.} Dữ liệu ảnh-văn bản tự nhiên đạt hàng tỷ cặp, trong khi MIMIC-CXR, tập ảnh-báo cáo chủ đạo trước đây, chỉ có khoảng 377 nghìn ảnh.
+  \item \emph{Đòi hỏi tri thức chuyên ngành.} Các khái niệm lâm sàng phụ thuộc nhau theo thứ bậc phức tạp; thiếu tri thức này, mô hình dễ giảm hiệu năng khi phân bố dữ liệu thay đổi.
+\end{itemize}
+Vì vậy, tiền huấn luyện riêng cho miền y khoa đem lại khác biệt rõ: khi nhận diện loại ảnh trên chín miền ảnh y khoa, BiomedCLIP \cite{zhang2025biomedclip} đạt độ chính xác 98,9\%, trong khi CLIP gốc chỉ đạt 86,3\% \cite{zhao2025clipmed}.
+
+MedSigLIP \cite{sellergren2025medgemma} đưa SigLIP sang miền y khoa với ba điểm nổi bật:
+\begin{itemize}
+  \item \textbf{Kế thừa thay vì học lại từ đầu.} Mô hình khởi tạo từ SigLIP-400M và được tinh chỉnh tiếp trên hơn 33 triệu cặp ảnh-văn bản y khoa, gồm X-quang ngực, ảnh da liễu, ảnh nhãn khoa, tiêu bản mô bệnh học và các lát cắt CT, MRI \cite{sellergren2025medgemma}.
+  \item \textbf{Không đánh mất năng lực tổng quát.} Dữ liệu huấn luyện gốc của SigLIP được giữ lại, dữ liệu y khoa chỉ được trộn với trọng số 2\% \cite{sellergren2025medgemma}.
+  \item \textbf{Một bộ mã hóa cho nhiều chuyên khoa.} Trên X-quang ngực, phân loại zero-shot của MedSigLIP cho AUC trung bình cao hơn 2,0\% so với mô hình chuyên biệt CXR Foundation, và cao hơn 7,1\% với dấu hiệu gãy xương, dù ảnh đầu vào chỉ 448$\times$448 so với 1280$\times$1280. Trên da liễu, zero-shot của MedSigLIP (AUC 0,851) đã vượt linear probe của Derm Foundation (0,843). Riêng mô bệnh học, mô hình chuyên biệt Path Foundation vẫn tốt hơn \cite{sellergren2025medgemma}.
+\end{itemize}
+Cách phân loại vẫn theo \eqref{eq:zeroshot}; chỉ cần thay câu mô tả bằng tên bệnh, chẳng hạn ``a chest X-ray showing pneumonia''.
+
+Do đó, bài toán cốt lõi của báo cáo là phân loại ảnh y khoa khi dữ liệu có nhãn ít hoặc không có. Thay vì học bộ phân loại từ ảnh gán nhãn, mô hình so khớp biểu diễn của ảnh với biểu diễn văn bản của các lớp trong không gian chung do SigLIP và MedSigLIP học được, rồi chọn lớp theo \eqref{eq:zeroshot}.
+
+\section{Động lực nghiên cứu}
+\label{sec:dongluc}
+
+\subsection{Ý nghĩa khoa học}
+\label{subsec:ynghia-khoahoc}
+
+Tiền huấn luyện trên cặp ảnh-văn bản đang dần thay thế tiền huấn luyện trên dữ liệu gán nhãn nhiều lớp \cite{zhai2023siglip}, vì mô hình không còn bị giới hạn trong một tập nhãn cố định \cite{radford2021clip}. Với y khoa, hướng này càng có giá trị vì báo cáo chẩn đoán vốn đi kèm ảnh, nhưng dữ liệu cặp ảnh-văn bản y khoa có quy mô hạn chế \cite{zhao2025clipmed}, còn chi phí tính toán là một ràng buộc thực tế khi phát triển ứng dụng y khoa \cite{sellergren2026natmed}. Câu hỏi đặt ra là \emph{làm thế nào để dùng văn bản làm nguồn giám sát cho mô hình phân loại ảnh y khoa khi cả tài nguyên tính toán lẫn dữ liệu đều hạn chế?} Báo cáo tách câu hỏi này thành hai, mỗi câu ứng với một mô hình.
+\begin{itemize}
+  \item \textbf{Câu hỏi 1. Huấn luyện mô hình ảnh-văn bản thế nào khi tài nguyên tính toán hạn chế?}
+  \begin{itemize}
+    \item \emph{Vấn đề:} hàm mất mát softmax của CLIP chuẩn hóa trên toàn batch, nên bộ nhớ tăng theo bình phương kích thước batch (Mục~\ref{subsec:phattrien}).
+    \item \emph{Giải pháp của SigLIP:} đánh giá từng cặp ảnh-văn bản như một bài toán nhị phân độc lập bằng hàm sigmoid, tách kích thước batch khỏi định nghĩa bài toán \cite{zhai2023siglip}.
+    \item \emph{Ý nghĩa:} huấn luyện tốt với tài nguyên hạn chế, và khảo sát được riêng ảnh hưởng của kích thước batch: hiệu năng bão hòa ở khoảng 32 nghìn \cite{zhai2023siglip}.
+  \end{itemize}
+
+  \item \textbf{Câu hỏi 2. Đưa không gian chung từ ảnh tự nhiên sang y khoa thế nào khi dữ liệu y khoa ít, mà không đánh mất năng lực sẵn có?}
+  \begin{itemize}
+    \item \emph{Vấn đề:} dữ liệu cặp ảnh-văn bản y khoa ít và khó thu thập do ràng buộc đạo đức \cite{zhao2025clipmed}, nên khó huấn luyện từ đầu.
+    \item \emph{Giải pháp của MedSigLIP:} tinh chỉnh SigLIP-400M trên dữ liệu y khoa, giữ lại dữ liệu gốc và chỉ trộn 2\% dữ liệu y khoa (Mục~\ref{subsec:ungdung}).
+    \item \emph{Ý nghĩa:} một bộ mã hóa duy nhất dùng được cho nhiều chuyên khoa và cạnh tranh được với các mô hình chuyên biệt \cite{sellergren2025medgemma}; riêng mô bệnh học, mô hình chuyên biệt vẫn tốt hơn ở một số tác vụ \cite{sellergren2026natmed}.
+  \end{itemize}
+\end{itemize}
+Chương~2 và Chương~3 lần lượt khảo sát và trình bày chi tiết lời giải cho hai câu hỏi này.
+
+\subsection{Ý nghĩa thực tiễn}
+\label{subsec:ynghia-thuctien}
+
+Không gian biểu diễn chung do MedSigLIP học được có thể dùng ngay cho nhiều tác vụ trong y khoa.
+
+\begin{itemize}
+  \item \textbf{Phân loại bệnh khi chưa có dữ liệu gán nhãn.} Khi cần nhận diện một dấu hiệu mới, bệnh viện chỉ cần viết câu mô tả cho từng lớp thay vì thu thập và gán nhãn ảnh; trên X-quang ngực, cách làm này của MedSigLIP đã vượt mô hình chuyên biệt (Mục~\ref{subsec:ungdung}). Hình~\ref{fig:app-zeroshot} minh họa với CheXzero, một mô hình cùng hướng.
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.58\linewidth]{pics/1a_zeroshot_chexzero_pipeline.png}
+    \caption{CheXzero học từ cặp ảnh X-quang ngực và báo cáo (a), rồi phân loại bệnh bằng cách so ảnh với câu mô tả có và không có bệnh (b). Nguồn: \textcite{tiu2022chexzero}.}
+    \label{fig:app-zeroshot}
+  \end{figure}
+
+  \item \textbf{Truy hồi ca bệnh tương tự.} Vì ảnh và văn bản nằm trong cùng một không gian, có thể tìm các ca bệnh cũ có ảnh hoặc mô tả gần với ca đang xét, phục vụ đọc ảnh, xây dựng nhóm bệnh nhân cho nghiên cứu và đào tạo \cite{sellergren2026natmed} (Hình~\ref{fig:app-retrieval}).
+  \begin{figure}[H]
+    \centering
+    \begin{subfigure}[c]{0.52\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{pics/3a_retrieval_biomedclip_examples.png}
+      \caption{}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[c]{0.46\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{pics/3b_retrieval_xtra_architecture.png}
+      \caption{}
+    \end{subfigure}
+    \caption{Truy hồi ảnh y khoa. (a) Bốn ảnh được truy hồi cho mỗi câu mô tả, khung vàng là ảnh đúng. Nguồn: \textcite{zhang2025biomedclip}. (b) X-TRA truy hồi ảnh X-quang và báo cáo tương tự để hỗ trợ phân loại, phát hiện bất thường và truy hồi báo cáo. Nguồn: \textcite{zhao2025clipmed}.}
+    \label{fig:app-retrieval}
+  \end{figure}
+
+  \item \textbf{Nền tảng cho hệ thống sinh báo cáo và hỏi đáp.} MedSigLIP là bộ mã hóa ảnh của MedGemma, mô hình có thể sinh báo cáo từ ảnh và được tinh chỉnh để hỗ trợ bác sĩ chẩn đoán hình ảnh trong công việc hằng ngày \cite{sellergren2026natmed} (Hình~\ref{fig:app-report}).
+  \begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.68\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{pics/4a_report_medgemma_cxr_examples.png}
+      \caption{}
+    \end{subfigure}
+
+    \vspace{0.5em}
+    \begin{subfigure}{0.48\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{pics/4b_report_medgemma_cxr_eval.png}
+      \caption{}
+    \end{subfigure}
+    \caption{Sinh mô tả X-quang ngực với MedGemma. (a) MedGemma 4B mô tả hai ảnh X-quang ngực, kèm kết luận của bác sĩ để đối chiếu. (b) Bác sĩ chẩn đoán hình ảnh so sánh 306 báo cáo do MedGemma 4B sinh ra với báo cáo gốc trên bộ MIMIC-CXR. Nguồn: \textcite{sellergren2025medgemma}.}
+    \label{fig:app-report}
+  \end{figure}
+
+\end{itemize}
+
+Cả ba ứng dụng dùng chung một bộ mã hóa cho mọi chuyên khoa \cite{google2025medsiglip}. Mô hình được công bố mở nên có thể chạy cục bộ và tự tinh chỉnh \cite{sellergren2026natmed}, điều quan trọng khi dữ liệu bệnh nhân không thể tùy ý gửi ra bên ngoài.
+
+\FloatBarrier
+\section{Phát biểu bài toán}
+\label{sec:phatbieu}
+
+\subsection{Đầu vào, đầu ra và ẩn số}
+\label{subsec:io}
+
+\paragraph{Đầu vào.}
+\begin{itemize}
+  \item Một ảnh y khoa hai chiều $I \in \mathbb{R}^{H \times W \times 3}$, với $H$, $W$ là chiều cao và chiều rộng. Ảnh một kênh như X-quang được chuyển thành ba kênh; ảnh CT, MRI được xét theo từng lát cắt.
+  \item Tập $K$ lớp cần phân loại $\mathcal{C} = \{c_1, \dots, c_K\}$, cho dưới dạng tên hoặc mô tả bằng văn bản.
+  \item Tùy chọn: một tập nhỏ ảnh có nhãn $\mathcal{D}_L = \{(I_n, c_n)\}_{n=1}^{N_L}$, với $c_n \in \mathcal{C}$. Trong kịch bản zero-shot, $N_L = 0$.
+  \item Ở giai đoạn tiền huấn luyện: tập cặp ảnh-văn bản $\mathcal{D} = \mathcal{D}_{\text{gen}} \cup \mathcal{D}_{\text{med}}$, gồm phần dữ liệu tổng quát $\mathcal{D}_{\text{gen}}$ và phần dữ liệu y khoa $\mathcal{D}_{\text{med}}$.
+\end{itemize}
+
+\paragraph{Đầu ra.} Nhãn dự đoán $\hat{c} \in \mathcal{C}$ của ảnh $I$, kèm vector điểm $s \in \mathbb{R}^K$, trong đó $s_k$ thể hiện mức độ khớp giữa ảnh và lớp $c_k$.
+% TODO: chốt bài toán đơn nhãn hay đa nhãn cùng với bộ dữ liệu.
+% Nếu đa nhãn (ví dụ CheXpert), đầu ra là tập nhãn \hat{C} \subseteq \mathcal{C}.
+
+\paragraph{Tác vụ.} Phân loại zero-shot ($N_L = 0$) và phân loại với ít nhãn ($N_L$ nhỏ).
+
+\paragraph{Các ẩn số cần tìm.}
+\begin{itemize}
+  \item Bộ mã hóa ảnh $f_\theta: \mathbb{R}^{H \times W \times 3} \rightarrow \mathbb{R}^d$ và bộ mã hóa văn bản $g_\phi: \mathcal{T} \rightarrow \mathbb{R}^d$, với $\theta$, $\phi$ là tham số cần học và $\mathcal{T}$ là tập các chuỗi văn bản.
+  \item Hàm mục tiêu căn chỉnh $\mathcal{L}_{\text{align}}$ cùng các tham số của nó.
+  \item Bộ phân loại $h: \mathbb{R}^d \rightarrow \mathbb{R}^K$, cho vector điểm $s = h(x)$, được tạo từ văn bản mô tả các lớp hoặc học từ $\mathcal{D}_L$.
+\end{itemize}
+
+\subsection{Framework}
+\label{subsec:framework}
+
+\paragraph{Bước 1: Chuẩn bị dữ liệu cặp ảnh-văn bản.} Thu thập và tiền xử lý các cặp ảnh-văn bản, gồm chuẩn hóa ảnh và làm sạch văn bản:
+\[
+  \mathcal{D}' = \operatorname{Pre}(\mathcal{D}).
+\]
+\begin{itemize}
+  \item \emph{Ẩn số:} nguồn dữ liệu, cách ghép cặp ảnh với văn bản, tỷ lệ giữa $\mathcal{D}_{\text{gen}}$ và $\mathcal{D}_{\text{med}}$.
+  \item \emph{Tiêu chí đánh giá:} quy mô, độ đa dạng về phương thức ảnh, độ chính xác của việc ghép cặp, mức độ nhiễu.
+\end{itemize}
+
+\paragraph{Bước 2: Mã hóa ảnh.} Ánh xạ ảnh thành vector biểu diễn trong không gian $d$ chiều:
+\[
+  x = \frac{f_\theta(I)}{\lVert f_\theta(I) \rVert_2}.
+\]
+\begin{itemize}
+  \item \emph{Ẩn số:} kiến trúc và tham số $\theta$ của bộ mã hóa ảnh, độ phân giải đầu vào.
+  \item \emph{Tiêu chí đánh giá:} khả năng phân biệt các dấu hiệu bệnh lý nhỏ; chi phí tính toán.
+\end{itemize}
+
+\paragraph{Bước 3: Mã hóa văn bản.} Ánh xạ văn bản vào cùng không gian biểu diễn:
+\[
+  y = \frac{g_\phi(T)}{\lVert g_\phi(T) \rVert_2}.
+\]
+\begin{itemize}
+  \item \emph{Ẩn số:} kiến trúc và tham số $\phi$ của bộ mã hóa văn bản, độ dài văn bản tối đa.
+  \item \emph{Tiêu chí đánh giá:} khả năng biểu diễn ngữ nghĩa và thuật ngữ y khoa.
+\end{itemize}
+
+\paragraph{Bước 4: Căn chỉnh ảnh-văn bản.} Tối ưu hai bộ mã hóa sao cho cặp khớp gần nhau và cặp không khớp xa nhau trong không gian biểu diễn:
+\[
+  (\theta^*, \phi^*) = \arg\min_{\theta, \phi} \; \mathcal{L}_{\text{align}}\big(f_\theta, g_\phi; \mathcal{D}'\big).
+\]
+\begin{itemize}
+  \item \emph{Ẩn số:} dạng của hàm mục tiêu $\mathcal{L}_{\text{align}}$ và các tham số của nó.
+  \item \emph{Tiêu chí đánh giá:} chất lượng căn chỉnh, chi phí bộ nhớ theo kích thước batch, độ ổn định khi huấn luyện, độ bền vững trước nhiễu.
+\end{itemize}
+
+\paragraph{Bước 5 (tùy chọn): Thích nghi miền y khoa.} Điều chỉnh mô hình đã tiền huấn luyện trên dữ liệu tổng quát sang dữ liệu y khoa:
+\[
+  (\theta_{\text{med}}, \phi_{\text{med}}) = \operatorname{Adapt}\big(\theta^*, \phi^*; \mathcal{D}'_{\text{med}}\big).
+\]
+Bước này được bỏ qua khi mô hình được căn chỉnh trực tiếp trên dữ liệu y khoa ở Bước~4. Khi có Bước~5, giai đoạn suy luận dùng $\theta_{\text{med}}$, $\phi_{\text{med}}$ thay cho $\theta^*$, $\phi^*$.
+\begin{itemize}
+  \item \emph{Ẩn số:} chiến lược thích nghi (tinh chỉnh toàn bộ hay một phần), thành phần được cập nhật, tỷ lệ trộn dữ liệu.
+  \item \emph{Tiêu chí đánh giá:} hiệu năng trên ảnh y khoa, mức độ giữ lại năng lực tổng quát, số chuyên khoa được bao phủ.
+\end{itemize}
+
+\paragraph{Bước 6: Suy luận phân loại.} Tính vector điểm cho các lớp và chọn lớp có điểm cao nhất:
+\[
+  s = h(x) \in \mathbb{R}^K, \qquad \hat{k} = \arg\max_{k} s_k, \qquad \hat{c} = c_{\hat{k}}.
+\]
+\begin{itemize}
+  \item \emph{Ẩn số:} dạng và tham số của bộ phân loại $h$; cách diễn đạt các lớp bằng văn bản khi không có $\mathcal{D}_L$.
+  \item \emph{Tiêu chí đánh giá:} độ chính xác khi không có hoặc có ít nhãn, độ nhạy với cách diễn đạt mô tả lớp.
+\end{itemize}
+
+\paragraph{Bước 7: Đánh giá.} Đánh giá hệ thống trên các bộ dữ liệu ảnh y khoa chuẩn, trong các kịch bản zero-shot và ít nhãn, với các độ đo như độ chính xác, AUC và F1.
+\begin{itemize}
+  \item \emph{Ẩn số:} giao thức đánh giá, gồm bộ dữ liệu, độ đo và kịch bản.
+  \item \emph{Tiêu chí đánh giá:} độ chính xác, khả năng tổng quát hóa sang dữ liệu ngoài phân phối, chi phí tính toán.
+\end{itemize}
+
+\section{Đóng góp}
+\label{sec:donggop}
+
+Báo cáo có các đóng góp chính sau:
+
+\begin{itemize}
+  \item Khảo sát dòng mô hình SigLIP và quá trình thích nghi sang miền y khoa qua MedSigLIP cho bài toán phân loại ảnh. Các giải pháp liên quan được đặt trên cùng framework bảy bước (Mục~\ref{subsec:framework}) và so sánh theo cùng bộ tiêu chí (Chương~2).
+  \item Trình bày phương pháp của SigLIP và MedSigLIP theo trình tự nguyên lý, phương pháp, giải thuật và chương trình minh họa (Chương~3).
+  \item Thực nghiệm phân loại zero-shot và phân loại với ít nhãn của MedSigLIP so với SigLIP gốc trên dữ liệu ảnh y khoa (Chương~4). % TODO: chốt bộ dữ liệu và kịch bản thực nghiệm.
+\end{itemize}

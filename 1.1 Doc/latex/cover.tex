@@ -1,0 +1,64 @@
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
+     \draw[blue!70!black,line width=4pt] ([xshift=-1.5cm,yshift=-2cm]current page.north east) coordinate (A)--([xshift=1.5cm,yshift=-2cm]current page.north west) coordinate(B)--([xshift=1.5cm,yshift=2cm]current page.south west) coordinate (C)--([xshift=-1.5cm,yshift=2cm]current page.south east) coordinate(D)--cycle;
+
+     \draw ([yshift=0.5cm,xshift=-0.5cm]A)-- ([yshift=0.5cm,xshift=0.5cm]B)--
+     ([yshift=-0.5cm,xshift=0.5cm]B) --([yshift=-0.5cm,xshift=-0.5cm]B)--([yshift=0.5cm,xshift=-0.5cm]C)--([yshift=0.5cm,xshift=0.5cm]C)--([yshift=-0.5cm,xshift=0.5cm]C)-- ([yshift=-0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=0.5cm]D)--([yshift=-0.5cm,xshift=0.5cm]A)--([yshift=-0.5cm,xshift=-0.5cm]A)--([yshift=0.5cm,xshift=-0.5cm]A);
+
+
+     \draw ([yshift=-0.3cm,xshift=0.3cm]A)-- ([yshift=-0.3cm,xshift=-0.3cm]B)--
+     ([yshift=0.3cm,xshift=-0.3cm]B) --([yshift=0.3cm,xshift=0.3cm]B)--([yshift=-0.3cm,xshift=0.3cm]C)--([yshift=-0.3cm,xshift=-0.3cm]C)--([yshift=0.3cm,xshift=-0.3cm]C)-- ([yshift=0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=-0.3cm]D)--([yshift=0.3cm,xshift=-0.3cm]A)--([yshift=0.3cm,xshift=0.3cm]A)--([yshift=-0.3cm,xshift=0.3cm]A);
+
+   \end{tikzpicture}
+
+
+% --- BẮT ĐẦU PHẦN HEADER VÀ THÔNG TIN ---
+\begin{center}
+    % 1. Tên trường, khoa và Logo
+    \normalfont\bfseries TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN \\[0.1cm]
+    \textbf{KHOA CÔNG NGHỆ THÔNG TIN}\\[0.2cm]
+    \includegraphics[scale=0.35]{hcmus_logo.png}\\[0.4cm]
+    
+    % 2. Tên báo cáo
+    {\LARGE \textbf{BÁO CÁO ĐỒ ÁN - NHÓM 02}} \\[0.4cm]
+    
+    % 3. Tên đề tài (Đã dùng \large và ngắt dòng gọn gàng)
+    {\large \textbf{Khảo sát Vision-Language Model SigLIP \\[0.1cm]
+    và mở rộng thành các VLM chuyên y khoa như MedSigLIP, \\[0.1cm]
+    ứng dụng trong phân loại ảnh}} \\[1cm]
+    
+    % 4. Tên môn học (Course)
+    {\large \textbf{Course: CSC16005 - Xử lý ảnh số và video số}} \\[1cm]
+\end{center}
+
+% --- PHẦN GIẢNG VIÊN VÀ SINH VIÊN ---
+\noindent
+\begin{minipage}[t]{0.5\textwidth}
+    % Tạo khoảng lùi lề để đẩy khối chữ vào trong cho thẳng hàng
+    \hspace*{1.5cm} 
+    \begin{tabular}{@{}l@{}} % Dùng tabular để căn trái tuyệt đối
+        {\normalsize \textit{\textbf{Giảng viên hướng dẫn:}}} \\[0.2cm]
+        \normalsize PGS. TS. Lý Quốc Ngọc \\[0.1cm]
+        \normalsize ThS. Nguyễn Mạnh Hùng \\[0.1cm]
+        \normalsize ThS. Phạm Thanh Tùng
+    \end{tabular}
+\end{minipage}%
+\begin{minipage}[t]{0.5\textwidth}
+    \hspace*{1cm} % Căn lề cho bên phải
+    \begin{tabular}{@{}l@{}}
+        {\normalsize \textit{\textbf{Sinh viên thực hiện:}}} \\[0.2cm]
+        \normalsize Tô Thành Đạt - 24127153 \\[0.1cm]
+        \normalsize Lương Hưng Phát - 24127298 \\[0.1cm]
+        \normalsize Nguyễn Nhựt Huy - 24127398
+    \end{tabular}
+\end{minipage}
+
+\vspace*{1cm} % Khoảng trống phía dưới cùng (nếu cần)
+  % FOOTER DATE
+\vspace*{1.5cm}
+  \begin{center}
+    TP. Hồ Chí Minh, tháng 10/2026
+  \end{center}
+\end{titlepage}
+
+

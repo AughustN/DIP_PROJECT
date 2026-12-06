@@ -1,0 +1,401 @@
+% ============================================================
+% Chương 2. Các công trình nghiên cứu liên quan
+% Viết lại từ đầu (06/12/2026). Bản cũ: ../.backup_format/C2_RelatedWork_full_20261203.tex
+% Mọi số liệu lấy từ bài gốc trong 1.4. Reference/Architecture/ và 1.4. Reference/Survey/
+% ============================================================
+
+\chapter{Các công trình nghiên cứu liên quan}
+\label{chap:related}
+
+% ------------------------------------------------------------
+\section{Tổng quan}
+\label{sec:c2-khung}
+
+Các phương pháp khảo sát trong chương này đều dùng kiến trúc hai tháp với mục tiêu tương phản~\cite{zhang2024vlmsurvey}: ảnh và văn bản được mã hóa bởi hai mạng riêng, rồi được căn chỉnh trong cùng một không gian biểu diễn. Trên nền kiến trúc này, các phương pháp phát triển theo hai hướng (Hình~\ref{fig:c2-phahe}). Hướng tổng quát, từ CLIP đến SigLIP~2, mở rộng dữ liệu và giảm chi phí huấn luyện trên ảnh tự nhiên. Hướng y khoa, từ CheXzero đến MedSigLIP, đưa các biểu diễn này vào ảnh lâm sàng, từ một loại ảnh đến nhiều chuyên khoa. Cả hai hướng bắt nguồn từ ConVIRT~\cite{zhang2022convirt} và gặp nhau ở MedSigLIP~\cite{sellergren2025medgemma}. Bảng~\ref{tab:c2-phuongphap} và Bảng~\ref{tab:c2-taplieu} lần lượt tóm tắt các phương pháp và các tập dữ liệu tiền huấn luyện.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  lane/.style={line width=18pt, -{Triangle[length=13pt, width=32pt]}},
+  ms/.style={circle, draw=black!75, fill=white, line width=0.9pt, minimum size=10pt, inner sep=0pt},
+  nm/.style={font=\small\bfseries, anchor=south},
+  yr/.style={font=\scriptsize, text=black!60, anchor=north},
+  ttl/.style={draw=black!55, rounded corners=2pt, fill=white, font=\footnotesize\bfseries\itshape, align=center, inner sep=3pt},
+  trend/.style={font=\footnotesize\itshape, text=black!70},
+  root/.style={draw=black!70, rounded corners=3pt, fill=gray!12, align=center, font=\small\bfseries, minimum width=1.9cm, minimum height=1.0cm},
+  link/.style={-{Stealth[length=2mm]}, black!55, line width=0.7pt}
+]
+% Hai lan phat trien
+\draw[lane, blue!17] (1.6,0) -- (15.9,0);
+\draw[lane, green!22] (1.6,-3.4) -- (15.9,-3.4);
+\node[ttl, text=blue!45!black] at (2.75,0) {Hướng\\[-2pt]tổng quát};
+\node[ttl, text=green!35!black] at (2.75,-3.4) {Hướng\\[-2pt]y khoa};
+% Goc chung
+\node[root] (root) at (-0.6,-1.7) {ConVIRT\\[-1pt]{\scriptsize\mdseries 2020}};
+\draw[black!60, line width=0.9pt, rounded corners=6pt] (root.east) -- (0.9,-1.7) |- (1.6,0);
+\draw[black!60, line width=0.9pt, rounded corners=6pt] (0.9,-1.7) |- (1.6,-3.4);
+% Moc huong tong quat
+\foreach \x/\n/\y [count=\i] in {4.4/CLIP/2021, 7.0/LiT/2022, 9.6/SigLIP/2023, 14.0/SigLIP 2/2025} {
+  \node[ms] (g\i) at (\x,0) {};
+  \node[nm] at (\x,0.3) {\n};
+  \node[yr] at (\x,-0.3) {\y};
+}
+% Moc huong y khoa
+\foreach \x/\n/\y [count=\i] in {6.6/CheXzero/2022, 9.4/BiomedCLIP/2023, 11.8/ELIXR/2023, 14.0/MedSigLIP/2025} {
+  \node[ms] (m\i) at (\x,-3.4) {};
+  \node[nm] at (\x,-3.1) {\n};
+  \node[yr] at (\x,-3.7) {\y};
+}
+% Ke thua giua hai huong
+\draw[link] (4.4,-0.75) -- (6.5,-2.5);
+\draw[link] (4.6,-0.75) -- (9.25,-2.5);
+\draw[link] (9.8,-0.75) -- (13.95,-2.5);
+% Xu huong
+\node[trend] at (9.1,1.2) {Softmax, học từ đầu \;\tikz[baseline=-0.6ex]\draw[dashed, -{Stealth}, black!60] (0,0) -- (2.6,0);\; Sigmoid, tái sử dụng bộ mã hóa};
+\node[trend] at (10.4,-4.55) {Một loại ảnh \;\tikz[baseline=-0.6ex]\draw[dashed, -{Stealth}, black!60] (0,0) -- (2.6,0);\; Nhiều chuyên khoa};
+\end{tikzpicture}}
+\caption[Sự phát triển của các phương pháp được khảo sát]{Sự phát triển của các phương pháp được khảo sát. Mũi tên giữa hai hướng chỉ quan hệ kế thừa được nêu trong bài gốc: CheXzero và BiomedCLIP xây dựng trên CLIP, MedSigLIP xây dựng trên SigLIP. Nguồn: nhóm tổng hợp, trình bày theo Hình~3 của Zhang và cộng sự~\cite{zhang2024vlmsurvey}.}
+\label{fig:c2-phahe}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption[Tóm tắt các phương pháp được khảo sát]{Tóm tắt các phương pháp được khảo sát. Năm tính theo bản công bố đầu tiên. Nguồn: nhóm tổng hợp, trình bày theo Bảng~3 của Zhang và cộng sự~\cite{zhang2024vlmsurvey} và Bảng~2 của Zhao và cộng sự~\cite{zhao2025clipmed}.}
+\label{tab:c2-phuongphap}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lll>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+\textbf{Phương pháp} & \textbf{Năm} & \textbf{Nơi công bố} & \textbf{Miền ảnh} & \textbf{Đóng góp chính} \\
+\midrule
+ConVIRT~\cite{zhang2022convirt} & 2020 & MLHC & X-quang ngực, xương & Học tương phản ảnh-văn bản từ báo cáo chẩn đoán \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Hướng tổng quát}} \\
+CLIP~\cite{radford2021clip} & 2021 & ICML & Ảnh tự nhiên & Học tương phản trên 400 triệu cặp web; phân loại zero-shot \\
+LiT~\cite{zhai2022lit} & 2022 & CVPR & Ảnh tự nhiên & Khóa bộ mã hóa ảnh đã học, chỉ học bộ mã hóa văn bản \\
+SigLIP~\cite{zhai2023siglip} & 2023 & ICCV & Ảnh tự nhiên & Hàm mất mát sigmoid trên từng cặp, bỏ chuẩn hóa toàn batch \\
+SigLIP 2~\cite{tschannen2025siglip2} & 2025 & arXiv & Ảnh tự nhiên & Thêm bộ giải mã, tự chưng cất; hỗ trợ đa ngôn ngữ \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Hướng y khoa}} \\
+CheXzero~\cite{tiu2022chexzero} & 2022 & Nat. Biomed. Eng. & X-quang ngực & Zero-shot đa nhãn bằng cặp prompt dương và âm \\
+BiomedCLIP~\cite{zhang2025biomedclip} & 2023 & NEJM AI & 30 loại ảnh y sinh & Tập PMC-15M từ bài báo; thích nghi cấu hình cho y sinh \\
+ELIXR-C~\cite{xu2023elixr} & 2023 & arXiv & X-quang ngực & Ảnh 1280$\times$1280, khởi tạo từ SupCon \\
+MedSigLIP~\cite{sellergren2025medgemma} & 2025 & arXiv & Đa chuyên khoa & Tinh chỉnh SigLIP-400M trên 33 triệu cặp y khoa, giữ dữ liệu gốc \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption[Các tập dữ liệu tiền huấn luyện]{Các tập dữ liệu tiền huấn luyện của các phương pháp được khảo sát. Nguồn: nhóm tổng hợp từ các bài gốc và từ~\cite{zhang2024vlmsurvey,zhao2025clipmed}, trình bày theo Bảng~1 của hai survey này.}
+\label{tab:c2-taplieu}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}c>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}c>{\raggedright\arraybackslash}p{2.35cm}@{}}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Năm} & \textbf{Miền} & \textbf{Quy mô} & \textbf{Nguồn văn bản} & \textbf{Công khai} & \textbf{Phương pháp sử dụng} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Tổng quát}} \\
+WIT & 2021 & Ảnh tự nhiên & 400 triệu cặp & Văn bản web & $\times$ & CLIP \\
+Dữ liệu của LiT & 2022 & Ảnh tự nhiên & 4 tỷ cặp & Alt-text & $\times$ & LiT \\
+WebLI & 2022 & Ảnh tự nhiên & 10 tỷ ảnh, 12 tỷ alt-text & Alt-text, 109 ngôn ngữ & $\times$ & SigLIP, SigLIP 2, MedSigLIP \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Y khoa}} \\
+MIMIC-CXR & 2019 & X-quang ngực & 377 nghìn ảnh, 227 nghìn báo cáo & Báo cáo lâm sàng & $\checkmark$ & ConVIRT, CheXzero, ELIXR, MedSigLIP \\
+Ảnh xương Rhode Island & 2020 & Xương & 48 nghìn cặp & Báo cáo lâm sàng & $\times$ & ConVIRT \\
+PMC-15M & 2023 & Y sinh & 15,28 triệu cặp & Chú thích hình & $\checkmark$\textsuperscript{a} & BiomedCLIP \\
+Dữ liệu của MedSigLIP & 2025 & Đa chuyên khoa & Hơn 33 triệu cặp & Báo cáo, nhãn chuyển thành câu & Một phần & MedSigLIP \\
+\bottomrule
+\multicolumn{7}{@{}l}{\textsuperscript{a}\,Công bố dưới dạng script tái tạo từ kho PubMed Central.}
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------
+\section{Hướng tổng quát: từ ConVIRT đến SigLIP 2}
+\label{sec:c2-tongquat}
+
+\subsection{ConVIRT: dùng báo cáo làm nguồn giám sát}
+
+\paragraph{Động cơ.} Theo Zhang và cộng sự~\cite{zhang2022convirt}, trước ConVIRT có hai cách lấy nhãn cho ảnh y khoa, và cả hai đều có vấn đề. Cách thứ nhất là thuê chuyên gia gán nhãn. Cách này đắt, nên các tập dữ liệu thu được nhỏ hơn ImageNet nhiều bậc, và người ta phải dựa vào trọng số học trên ImageNet; trong khi ảnh y khoa cần những đặc trưng rất mịn, khác hẳn đặc trưng dùng để nhận dạng vật thể. Cách thứ hai là dùng luật để trích nhãn từ báo cáo chẩn đoán. Cách này cho dữ liệu lớn hơn nhưng luật thường sai, chỉ phủ vài lớp và khó dùng lại ở bệnh viện khác. Các phương pháp học tương phản chỉ dùng ảnh như SimCLR hay MoCo cũng không giúp nhiều, vì ảnh y khoa giữa các lớp trông rất giống nhau. Từ đó, ConVIRT đề xuất dùng thẳng báo cáo đi kèm ảnh làm tín hiệu giám sát: đây là văn bản bác sĩ viết sẵn trong quy trình hằng ngày, không tốn thêm công gán nhãn.
+
+\paragraph{Dữ liệu.} ConVIRT huấn luyện hai bộ mã hóa riêng: một trên MIMIC-CXR (khoảng 217 nghìn cặp X-quang ngực và báo cáo) và một trên 48 nghìn cặp ảnh xương của hệ thống bệnh viện Rhode Island. Báo cáo được tách từ, chỉ giữ hai phần Findings và Impression; các cặp có văn bản rỗng hoặc ngắn hơn ba token bị loại. Ảnh được đưa về cạnh dài 256 điểm ảnh. Khi huấn luyện, mỗi ảnh được tăng cường bằng năm phép biến đổi ngẫu nhiên (cắt, lật ngang, biến đổi affine, chỉnh màu, làm mờ Gauss) rồi đưa về 224$\times$224. Do ảnh y khoa là ảnh đơn sắc, phép chỉnh màu chỉ thay đổi độ sáng và độ tương phản. Với văn bản, mỗi lần chỉ lấy ngẫu nhiên một câu trong báo cáo, vì lấy theo câu vẫn giữ được trọn ý.
+
+\paragraph{Mô hình và huấn luyện.} Bộ mã hóa ảnh là ResNet50 khởi tạo từ ImageNet. Bộ mã hóa văn bản là BERT khởi tạo từ ClinicalBERT, khóa lớp nhúng và sáu lớp đầu, chỉ tinh chỉnh sáu lớp sau. Mỗi nhánh có một lớp chiếu phi tuyến đưa biểu diễn về cùng không gian. Hàm mất mát là InfoNCE tính theo cả hai chiều (ảnh sang văn bản và văn bản sang ảnh), cộng có trọng số $\lambda$, với nhiệt độ $\tau = 0{,}1$ và batch 32. Tác giả ghi nhận rằng thay đổi kích thước batch hầu như không làm thay đổi kết quả phân loại.
+
+\paragraph{Cách dùng.} Bộ mã hóa ảnh được chuyển sang bốn tác vụ phân loại (RSNA, CheXpert, COVIDx, MURA) theo hai kiểu: khóa bộ mã hóa và chỉ học lớp tuyến tính (linear probe), hoặc tinh chỉnh toàn bộ. Kết quả nổi bật nhất là ConVIRT chỉ cần 10\% dữ liệu có nhãn để đạt mức ngang hoặc hơn mô hình khởi tạo từ ImageNet. Mô hình còn được thử trên truy hồi ảnh-ảnh và văn bản-ảnh không cần huấn luyện thêm.
+
+\paragraph{Nhận xét.} ConVIRT là bài đầu tiên cho thấy cặp ảnh-văn bản có sẵn trong bệnh viện đủ để học một bộ mã hóa ảnh tốt (Hình~\ref{fig:c2-convirt}). Tuy nhiên, dữ liệu vẫn nhỏ, mỗi bộ mã hóa chỉ phục vụ một chuyên khoa, và để phân loại vẫn phải huấn luyện thêm trên dữ liệu có nhãn. CLIP giữ nguyên ý tưởng này nhưng đưa nó lên quy mô Internet.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/hinh_2_convirt.png}
+\caption[Kiến trúc ConVIRT]{Kiến trúc ConVIRT. Ảnh $\mathbf{x}_v$ và báo cáo $\mathbf{x}_u$ qua phép biến đổi ngẫu nhiên $t_v$, $t_u$, rồi qua bộ mã hóa $f$ và lớp chiếu $g$; hai hàm mất mát $\ell^{(v\rightarrow u)}$, $\ell^{(u\rightarrow v)}$ kéo cặp đúng lại gần nhau. Nguồn: Zhang và cộng sự~\cite{zhang2022convirt}, Hình~2.}
+\label{fig:c2-convirt}
+\end{figure}
+
+\subsection{CLIP: mở rộng lên quy mô Internet}
+
+\paragraph{Động cơ.} Chính bài CLIP mô tả mình là một phiên bản đơn giản hóa của ConVIRT, được huấn luyện từ đầu~\cite{radford2021clip}. Câu hỏi đặt ra là chuyện gì xảy ra khi đưa ý tưởng của ConVIRT lên quy mô Internet. Ở quy mô này, nhóm tác giả nhận thấy việc bắt mô hình đoán đúng từng từ của chú thích là quá khó, vì cùng một bức ảnh có thể được mô tả theo rất nhiều cách. Họ đổi sang một nhiệm vụ dễ hơn: chỉ cần nhận ra văn bản nào đi với ảnh nào. Riêng thay đổi này đã giúp mô hình học zero-shot trên ImageNet nhanh gấp bốn lần so với cách dự đoán túi từ (bag-of-words).
+
+\paragraph{Dữ liệu.} CLIP xây dựng tập WIT gồm 400 triệu cặp ảnh-văn bản từ các nguồn công khai trên Internet. Để phủ được nhiều khái niệm, các cặp được tìm theo 500 nghìn truy vấn, và mỗi truy vấn lấy tối đa 20 nghìn cặp để dữ liệu không bị dồn về vài chủ đề phổ biến. Khâu tiền xử lý được lược bớt so với ConVIRT: bỏ việc lấy mẫu câu vì phần lớn văn bản chỉ có một câu, và tăng cường ảnh chỉ còn một phép cắt vuông ngẫu nhiên.
+
+\paragraph{Mô hình và huấn luyện.} Vì dữ liệu đủ lớn để không lo quá khớp, CLIP huấn luyện cả hai bộ mã hóa từ đầu, không dùng trọng số ImageNet hay mô hình ngôn ngữ có sẵn, và thay lớp chiếu phi tuyến bằng lớp chiếu tuyến tính. Bộ mã hóa ảnh là ResNet hoặc ViT, bộ mã hóa văn bản là Transformer. Hàm mất mát là softmax đối xứng như ConVIRT, nhưng nhiệt độ $\tau$ trở thành tham số học được, và batch tăng lên 32.768. Mô hình lớn nhất, ViT-L/14, mất 12 ngày trên 256 GPU V100.
+
+\paragraph{Cách dùng.} Điểm mới quan trọng nhất của CLIP nằm ở Bước~6: phân loại zero-shot bằng cách so ảnh với các câu mô tả lớp, không cần huấn luyện thêm (Mục~\ref{subsec:pretrain}).
+
+\paragraph{Nhận xét.} CLIP chứng minh rằng học tương phản trên dữ liệu web đủ lớn cho ra một không gian biểu diễn dùng được ngay cho phân loại trên tập nhãn mở. Đổi lại, chi phí huấn luyện rất lớn, và hàm softmax buộc phải chuẩn hóa trên toàn batch (Mục~\ref{subsec:phattrien}). Chính bài CLIP cũng ghi nhận zero-shot còn yếu trên các tác vụ chuyên biệt, trong đó có phát hiện khối u hạch bạch huyết trên ảnh mô bệnh học (PatchCamelyon). Hạn chế thứ nhất dẫn tới LiT và SigLIP; hạn chế thứ hai dẫn tới hướng y khoa ở Mục~\ref{sec:c2-ykhoa}.
+
+\subsection{LiT: khóa bộ mã hóa ảnh}
+
+\paragraph{Động cơ.} Zhai và cộng sự~\cite{zhai2022lit} đặt giả thuyết rằng dữ liệu ảnh-văn bản trên web rất tốt để học mối liên hệ giữa ngôn ngữ và thị giác, nhưng chưa đủ sạch để học ra một bộ mô tả ảnh tốt nhất. Trong khi đó, đã có sẵn những mô hình ảnh rất mạnh học trên dữ liệu được tuyển chọn kỹ. Vì vậy, LiT tách hai việc này ra: lấy một bộ mã hóa ảnh đã học sẵn, và chỉ dạy bộ mã hóa văn bản cách ``đọc'' biểu diễn của nó.
+
+\paragraph{Dữ liệu.} LiT thu thập 4 tỷ cặp ảnh và alt-text theo quy trình của ALIGN~\cite{jia2021align}, giữ nguyên bộ lọc theo ảnh nhưng đơn giản hóa bộ lọc theo văn bản; tác giả cho thấy lọc văn bản ít đi không làm giảm chất lượng. Để kết quả đánh giá không bị sai lệch, mọi ảnh gần trùng với ảnh trong các tập đánh giá đều bị loại khỏi dữ liệu huấn luyện.
+
+\paragraph{Mô hình và huấn luyện.} Tác giả thử mọi tổ hợp khóa, mở và khởi tạo ngẫu nhiên cho hai tháp (Hình~\ref{fig:c2-lit}). Tổ hợp tốt nhất gần như luôn là khóa tháp ảnh đã học sẵn và học tháp văn bản từ đầu; khởi tạo tháp văn bản từ mô hình ngôn ngữ có sẵn chỉ giúp rất ít. Tháp ảnh là ViT-g/14 đã học trên JFT-3B, hàm mất mát vẫn là softmax, batch 32 nghìn. Khóa tháp ảnh còn có lợi về chi phí: không phải tính gradient cho tháp ảnh, và khi không dùng tăng cường dữ liệu thì có thể tính sẵn embedding ảnh một lần rồi dùng lại.
+
+\paragraph{Cách dùng.} LiT đạt 85,2\% zero-shot trên ImageNet, rút ngắn một nửa khoảng cách giữa zero-shot và tinh chỉnh có giám sát.
+
+\paragraph{Nhận xét.} LiT cho thấy không cần học lại bộ mã hóa ảnh từ đầu, và gợi ý một hướng rẻ hơn hẳn CLIP. Tuy nhiên, LiT vẫn dùng softmax nên vẫn cần batch lớn, và theo SigLIP, cách này đòi hỏi một bộ mã hóa ảnh đã học sẵn và bị khóa. Tác giả LiT cũng ghi nhận mô hình gần như đoán ngẫu nhiên trên các tác vụ cấu trúc như đếm vật thể hay ước lượng khoảng cách. SigLIP giữ lại tinh thần tiết kiệm của LiT nhưng sửa trực tiếp vào hàm mất mát.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/hinh_2_lit.png}
+\caption[Các tổ hợp khóa và mở hai tháp trong LiT]{Các tổ hợp khóa và mở hai tháp trong LiT. L: khóa và khởi tạo từ mô hình đã học; U: mở và khởi tạo từ mô hình đã học; u: mở và khởi tạo ngẫu nhiên. Tổ hợp Lu được gọi là LiT. Nguồn: Zhai và cộng sự~\cite{zhai2022lit}, Hình~2.}
+\label{fig:c2-lit}
+\end{figure}
+
+\subsection{SigLIP: thay softmax bằng sigmoid}
+
+\paragraph{Động cơ.} Như đã phân tích ở Mục~\ref{subsec:phattrien}, softmax cần một cái nhìn toàn cục lên mọi độ tương đồng trong batch để chuẩn hóa~\cite{zhai2023siglip}. Đây là nút thắt chung của cả CLIP và LiT. SigLIP xử lý từng cặp ảnh-văn bản một cách độc lập bằng hàm sigmoid, biến bài toán thành nhiều bài toán phân loại nhị phân ``khớp'' hoặc ``không khớp''.
+
+\paragraph{Dữ liệu.} SigLIP huấn luyện trên WebLI, ở các thí nghiệm chính chỉ dùng các cặp tiếng Anh. Ảnh được đưa về 224$\times$224; văn bản được tách bằng SentencePiece 32 nghìn từ và giữ tối đa 16 token. Các mô hình phát hành sau đó dùng 256 mảnh ảnh và 64 token văn bản.
+
+\paragraph{Mô hình và huấn luyện.} Thay đổi chính nằm ở Bước~4: thêm một độ lệch $b$ học được bên cạnh nhiệt độ $t$, khởi tạo lần lượt là $-10$ và $\log 10$, để lúc bắt đầu mô hình không bị dồn quá nhiều cặp âm. Nhờ hàm mất mát chỉ phụ thuộc từng cặp, phép tính có thể chia thành khối theo thiết bị, tránh phải gom mọi embedding về một chỗ. Ở Bước~2, SigLIP bổ sung kiến trúc So-400m, tức SoViT-400m của Alabdulmohsin và cộng sự~\cite{alabdulmohsin2023sovit}: một ViT có chiều rộng và độ sâu được chọn theo luật tỉ lệ, cạnh tranh được với các mô hình lớn gấp đôi. Ở Bước~5, sigmoid dùng được cả khi huấn luyện từ đầu lẫn khi khóa tháp ảnh kiểu LiT (SigLiT).
+
+\paragraph{Cách dùng.} Như CLIP: zero-shot và truy hồi. Ba lợi ích của SigLIP về bộ nhớ, về hiệu năng ở batch nhỏ và về chi phí đã được trình bày ở Mục~\ref{subsec:phattrien}.
+
+\paragraph{Nhận xét.} SigLIP giải quyết đúng nút thắt chi phí của CLIP mà không thay đổi kiến trúc. Bộ mã hóa SigLIP-400M về sau trở thành bộ mã hóa ảnh của Gemma~3 và là điểm xuất phát của MedSigLIP. Hạn chế còn lại nằm ở chỗ mô hình chỉ học một vector toàn cục cho mỗi ảnh; theo SigLIP~2, các mô hình kiểu CLIP thông thường còn yếu ở định vị và ở đặc trưng dày cho từng vùng ảnh.
+
+\subsection{SigLIP 2: gom các cải tiến vào một công thức}
+
+\paragraph{Động cơ.} Sau CLIP đã có nhiều cải tiến rời rạc: thêm bộ giải mã sinh chú thích, thêm mục tiêu tự giám sát chỉ dùng ảnh, chọn lọc dữ liệu tốt hơn. Tschannen và cộng sự~\cite{tschannen2025siglip2} nhận thấy các mô hình được công bố đều bám sát cách làm gốc của CLIP và chưa gộp những cải tiến này lại. SigLIP~2 lấy công thức của SigLIP làm nền và ghép các cải tiến vào theo từng giai đoạn (Hình~\ref{fig:c2-siglip2}).
+
+\paragraph{Dữ liệu.} SigLIP~2 vẫn dùng WebLI nhưng ở dạng đa ngôn ngữ: 10 tỷ ảnh và 12 tỷ alt-text thuộc 109 ngôn ngữ, trộn 90\% từ trang tiếng Anh và 10\% từ trang ngôn ngữ khác, có thêm bộ lọc giảm thiên lệch liên quan đến các thuộc tính nhạy cảm. Văn bản được chuyển về chữ thường, tách bằng tokenizer đa ngôn ngữ của Gemma (256 nghìn từ) và giữ 64 token. Biến thể NaFlex giữ nguyên tỉ lệ khung hình gốc của ảnh thay vì ép về hình vuông.
+
+\paragraph{Mô hình và huấn luyện.} Kiến trúc giữ nguyên như SigLIP để người dùng chỉ cần thay trọng số. Bước~4 được mở rộng: hàm sigmoid kết hợp với hàm mất mát LocCa, trong đó một bộ giải mã học sinh chú thích, sinh chú thích theo vùng và định vị cụm từ. Ở 20\% cuối quá trình huấn luyện, mô hình học thêm tự chưng cất (self-distillation) và dự đoán vùng bị che, để đặc trưng từng vùng ảnh tốt hơn. Các mô hình nhỏ còn được tinh chỉnh bằng chưng cất qua chọn lọc dữ liệu chủ động. Toàn bộ quá trình dùng tới 2.048 chip TPUv5e.
+
+\paragraph{Nhận xét.} SigLIP~2 cải thiện cả zero-shot lẫn định vị và đặc trưng dày, đồng thời hỗ trợ nhiều ngôn ngữ. Đổi lại, công thức phức tạp hơn và tốn tài nguyên hơn hẳn mục tiêu ``rẻ'' ban đầu của SigLIP. MedSigLIP được xây trên SigLIP chứ không phải SigLIP~2, nên các cải tiến này vẫn là hướng mở đối với miền y khoa.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/hinh_2_siglip2.png}
+\caption[Công thức huấn luyện của SigLIP 2]{Công thức huấn luyện của SigLIP~2: phần trong khung gạch là SigLIP gốc; bên ngoài là bộ giải mã LocCa và nhánh tự chưng cất với bộ mã hóa thầy cập nhật theo trung bình trượt (EMA). Nguồn: Tschannen và cộng sự~\cite{tschannen2025siglip2}, Hình~1.}
+\label{fig:c2-siglip2}
+\end{figure}
+
+% ------------------------------------------------------------
+\section{Hướng y khoa: từ CheXzero đến MedSigLIP}
+\label{sec:c2-ykhoa}
+
+\subsection{CheXzero: zero-shot cho X-quang ngực}
+
+\paragraph{Động cơ.} Tiu và cộng sự~\cite{tiu2022chexzero} chỉ ra rằng các phương pháp học ít nhãn trước đó vẫn cần một phần dữ liệu có nhãn, mà 1\% của một tập lớn cũng đã là hàng nghìn nhãn, và chúng chỉ dự đoán được những bệnh lý có mặt khi huấn luyện. Ý tưởng của CheXzero là ghép hai mô hình đi trước, như chính bài báo nêu: lấy cặp X-quang và báo cáo của ConVIRT làm dữ liệu, và lấy cách phân loại zero-shot của CLIP làm cách dùng.
+
+\paragraph{Dữ liệu.} CheXzero huấn luyện trên MIMIC-CXR gồm 377.110 ảnh thuộc 227.835 lượt chụp. Với lượt chụp có nhiều ảnh, chỉ chọn ảnh chụp ở tư thế trước-sau hoặc sau-trước (AP/PA). Ảnh được đưa về 224$\times$224, thêm viền 0 và chuẩn hóa theo trung bình, độ lệch chuẩn của tập huấn luyện. Báo cáo được tách bằng BPE với 49.408 từ; văn bản dài hơn giới hạn 77 token thì bị cắt.
+
+\paragraph{Mô hình và huấn luyện.} Kiến trúc giữ nguyên CLIP: ViT-B/32 cho ảnh và Transformer 63 triệu tham số cho văn bản, khởi tạo từ trọng số CLIP đã học (Hình~\ref{fig:c2-chexzero}), rồi tiếp tục huấn luyện tương phản trên MIMIC-CXR.
+
+\paragraph{Cách dùng.} Điểm mới nằm ở Bước~6. Với mỗi bệnh lý, mô hình so ảnh với một prompt dương (ví dụ ``consolidation'') và một prompt âm (``no consolidation''), rồi chuẩn hóa hai độ tương đồng thành xác suất có bệnh. Cách này cho phép phân loại đa nhãn, tức một ảnh có thể mang nhiều bệnh cùng lúc. Trên tập kiểm tra CheXpert, CheXzero không khác biệt có ý nghĩa thống kê so với bác sĩ X-quang ở trung bình MCC và F1 trên năm bệnh lý, AUC chỉ thấp hơn mô hình giám sát tốt nhất 0,042, và vượt các phương pháp tự giám sát như ConVIRT, MoCo-CXR.
+
+\paragraph{Nhận xét.} CheXzero cho thấy báo cáo lâm sàng đủ để đạt mức chuyên gia mà không cần nhãn. Tác giả tự nêu các hạn chế: vẫn cần tập kiểm định có nhãn để chọn ngưỡng; chỉ làm với ảnh 2D trong khi CT, MRI là ảnh 3D; nên thử với các loại ảnh khác như mô bệnh học; và cần độ phân giải cao hơn để thấy các tổn thương nhỏ. BiomedCLIP mở rộng sang nhiều loại ảnh, còn vấn đề độ phân giải chỉ được giải quyết ở MedSigLIP.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/hinh_2_chexzero.png}
+\caption[Huấn luyện và phân loại zero-shot trong CheXzero]{Huấn luyện và phân loại zero-shot trong CheXzero. (a) Học tương phản trên cặp X-quang và báo cáo, hai bộ mã hóa khởi tạo từ CLIP (dấu *). (b) So ảnh với prompt dương và prompt âm để ra xác suất có bệnh. Nguồn: Tiu và cộng sự~\cite{tiu2022chexzero}, Hình~1.}
+\label{fig:c2-chexzero}
+\end{figure}
+
+\subsection{BiomedCLIP: dữ liệu từ bài báo khoa học}
+
+\paragraph{Động cơ.} Zhang và cộng sự~\cite{zhang2025biomedclip} nêu ba hạn chế của dữ liệu y sinh trước đó: nhiều tập là dữ liệu riêng nên mô hình không được công bố; các tập công khai nhỏ, chỉ từ 7 nghìn đến 377 nghìn cặp; và hầu hết chỉ là X-quang ngực. Trong khi đó, kho bài báo PubMed Central chứa sẵn hàng triệu hình kèm chú thích, không vướng vấn đề quyền riêng tư của bệnh nhân.
+
+\paragraph{Dữ liệu.} Từ 4,4 triệu bài báo toàn văn trên PubMed Central, nhóm tác giả tải gói bài báo, trích từng hình và chú thích tương ứng, xử lý song song trên Azure Databricks, thu được PMC-15M gồm 15.282.336 cặp hình-chú thích (Hình~\ref{fig:c2-biomedclip}). Tập này phủ khoảng 30 loại ảnh y sinh, từ X-quang, CT, MRI đến hiển vi, nhưng cũng chứa cả biểu đồ thống kê và bảng. Thống kê cho thấy ảnh y sinh thường lớn hơn 224$\times$224, và chú thích thường dài hơn giới hạn 77 token của CLIP; điều này buộc phải điều chỉnh cấu hình mô hình.
+
+\paragraph{Mô hình và huấn luyện.} BiomedCLIP vẫn dùng hàm InfoNCE của CLIP nhưng thích nghi các bước còn lại cho miền y sinh. Bộ mã hóa văn bản là PubMedBERT thay cho GPT-2, với độ dài ngữ cảnh 256 token. Bộ mã hóa ảnh là ViT-B/16 khởi tạo từ ImageNet vì cho kết quả ổn định hơn, dùng thêm patch dropout để huấn luyện nhanh hơn. Tác giả thử hai độ phân giải 224 và 384: 384 cho kết quả kiểm định tốt hơn nhưng gấp đôi thời gian huấn luyện và không cải thiện đều trên các tác vụ downstream. Tương tự, batch lớn hơn 4 nghìn không còn giúp ích trên tác vụ downstream.
+
+\paragraph{Cách dùng.} BiomedCLIP được đánh giá trên truy hồi, phân loại zero-shot và hỏi đáp trên ảnh (VQA). Mô hình vượt BioViL, một mô hình chuyên cho X-quang, ngay trên tác vụ X-quang RSNA. Một quan sát đáng chú ý: PubMedCLIP, vốn tinh chỉnh tiếp CLIP trên một tập nhỏ ảnh X-quang, lại kém hơn chính CLIP; tác giả cho rằng huấn luyện tiếp trên tập nhỏ mà không có biện pháp bổ sung dễ dẫn tới \emph{quên thảm họa} (catastrophic forgetting).
+
+\paragraph{Nhận xét.} BiomedCLIP chứng minh lợi ích của dữ liệu lớn và đa dạng: học trên nhiều loại ảnh giúp cả tác vụ chỉ dùng X-quang. Tác giả tự nêu các hạn chế: một nửa số hình là hình ghép chưa được tách thành hình con; bộ mã hóa chỉ dừng ở ViT-B vì giới hạn tính toán; độ phân giải đầu vào thấp so với ảnh y sinh, khi hơn 75\% ảnh của PMC-15M lớn hơn 336 điểm ảnh; và chú thích trong bài báo không mô tả đầy đủ như báo cáo lâm sàng. MedSigLIP xử lý cả ba hạn chế sau bằng dữ liệu lâm sàng, bộ mã hóa 400 triệu tham số và ảnh 896$\times$896.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/hinh_2_biomedclip.png}
+\caption[Quy trình tạo PMC-15M và huấn luyện BiomedCLIP]{Quy trình tạo PMC-15M và huấn luyện BiomedCLIP: tải bài báo từ PubMed Central, trích cặp hình-chú thích, rồi học tương phản kiểu CLIP. Nguồn: Zhang và cộng sự~\cite{zhang2025biomedclip}, Hình~1C.}
+\label{fig:c2-biomedclip}
+\end{figure}
+
+\subsection{ELIXR: mô hình đối chứng cho X-quang ngực}
+
+\paragraph{Động cơ.} ELIXR~\cite{xu2023elixr} do chính nhóm phát triển MedSigLIP xây dựng trước đó, và là nền của mô hình CXR Foundation mà MedSigLIP dùng làm đối chứng. Tác giả hướng tới hai khó khăn: chi phí tuyển chọn dữ liệu chất lượng cao, và việc mỗi mô hình chỉ làm được một tác vụ hẹp. ELIXR gồm hai phần. ELIXR-C căn chỉnh ảnh X-quang với báo cáo bằng hàm mất mát kiểu CLIP; ELIXR-B nối ELIXR-C với mô hình ngôn ngữ lớn PaLM~2 qua một bộ chuyển tiếp kiểu BLIP-2 để hỏi đáp và kiểm tra báo cáo. Vì đồ án tập trung vào phân loại, ở đây chỉ xét ELIXR-C (Hình~\ref{fig:c2-elixr}).
+
+\paragraph{Dữ liệu.} ELIXR-C huấn luyện trên X-quang ngực từ năm bệnh viện ở Ấn Độ, một bệnh viện ở Illinois (Mỹ) và tập huấn luyện của MIMIC-CXR. Ảnh được giữ ở độ phân giải rất cao, 1280$\times$1280, tăng cường bằng lật ngang và xoay tối đa 15 độ. Với báo cáo, ưu tiên lấy phần Impression, không có thì lấy Findings, và cắt ở 128 token.
+
+\paragraph{Mô hình và huấn luyện.} Bộ mã hóa ảnh là EfficientNet-L2 khởi tạo từ một mô hình học tương phản có giám sát (SupCon) trên X-quang ngực có nhãn. Bộ mã hóa văn bản là T5 cỡ nhỏ học từ đầu, với bộ tách từ SentencePiece 32 nghìn từ học trên tóm tắt bài báo PubMed. Hàm mất mát kiểu CLIP với nhiệt độ cố định $\tau = 0{,}07$; do ảnh lớn, batch chỉ là 64, chia trên 128 lõi TPUv3.
+
+\paragraph{Cách dùng.} ELIXR-C đạt AUC trung bình 0,850 khi phân loại zero-shot 13 dấu hiệu X-quang ngực. Khi huấn luyện thêm bộ phân loại nhỏ, mô hình cần ít hơn khoảng hai bậc dữ liệu so với SupCon để đạt cùng mức hiệu năng.
+
+\paragraph{Nhận xét.} ELIXR cho kết quả rất tốt trên X-quang ngực nhờ ảnh độ phân giải cao và bộ mã hóa đã học sẵn trên dữ liệu có nhãn, nhưng chỉ phục vụ một loại ảnh. Tác giả cũng thừa nhận việc khóa bộ mã hóa ảnh và mô hình ngôn ngữ ở ELIXR-B giúp huấn luyện hiệu quả nhưng có thể phải trả giá bằng hiệu năng. MedSigLIP hướng tới một bộ mã hóa duy nhất cho nhiều chuyên khoa và đối chiếu trực tiếp với ELIXR trên X-quang ngực.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/hinh_2_elixr.png}
+\caption[Huấn luyện và suy luận của ELIXR-C]{Huấn luyện và suy luận của ELIXR-C: bộ mã hóa ảnh SupCon và bộ mã hóa văn bản T5 được căn chỉnh bằng hàm mất mát CLIP; khi suy luận, embedding được dùng cho phân loại zero-shot hoặc huấn luyện bộ phân loại nhỏ. Nguồn: Xu và cộng sự~\cite{xu2023elixr}, Hình~1a.}
+\label{fig:c2-elixr}
+\end{figure}
+
+\subsection{MedSigLIP: kế thừa SigLIP cho nhiều chuyên khoa}
+
+\paragraph{Động cơ.} Sellergren và cộng sự~\cite{sellergren2025medgemma} cần một bộ mã hóa ảnh phân biệt được những khác biệt rất nhỏ trong ảnh y khoa cho mô hình MedGemma. Thay vì học lại từ đầu, họ tinh chỉnh tiếp bộ mã hóa SigLIP-400M vốn có sẵn trong Gemma~3. Bộ mã hóa sau tinh chỉnh được phát hành riêng với tên MedSigLIP.
+
+\paragraph{Dữ liệu.} Khâu chuẩn bị dữ liệu bám sát Med-Gemini~\cite{yang2024medgemini}, và đây là chỗ MedSigLIP đầu tư nhiều nhất. Tổng cộng hơn 33 triệu cặp ảnh-văn bản y khoa, gồm 635 nghìn cặp thuộc nhiều phương thức (như X-quang ngực, da liễu, ảnh đáy mắt, lát cắt CT và MRI) và 32,6 triệu mảnh ảnh mô bệnh học. Nhiều nguồn không có sẵn chú thích nên phải tự tạo. Với CT, Med-Gemini lọc báo cáo để tìm số series và số ảnh được nhắc tới, chọn đúng lát cắt đó, rồi lấy câu báo cáo nhắc tới lát cắt cùng câu ngay sau làm chú thích. Với ảnh đáy mắt EyePACS, nhãn tổn thương được chuyển thành câu mô tả. Về tiền xử lý ảnh, MedGemma giữ cách đệm và đổi kích thước của Med-Gemini nhưng đưa ảnh về 896$\times$896. Riêng ảnh CT được ghép ba cửa sổ hiển thị vào ba kênh màu: cửa sổ xương và phổi, cửa sổ mô mềm, và cửa sổ não.
+
+\paragraph{Mô hình và huấn luyện.} Kiến trúc giữ nguyên SigLIP-400M. Chiến lược huấn luyện ở Bước~5 là điểm đáng chú ý nhất: để giữ năng lực sẵn có của SigLIP, dữ liệu huấn luyện gốc như WebLI được giữ lại, và dữ liệu y khoa chỉ được trộn vào với trọng số 2\%. Mô hình được huấn luyện ở 896$\times$896, nhưng bản phát hành dùng 448$\times$448 cho nhẹ hơn; hai bản dùng chung trọng số, chỉ khác ở việc giảm mẫu embedding vị trí. Báo cáo không nêu rõ hàm mất mát dùng khi tinh chỉnh.
+
+\paragraph{Cách dùng.} MedSigLIP được dùng theo hai cách: zero-shot, trong đó embedding của nhiều prompt cho cùng một lớp được lấy trung bình; và linear probe, huấn luyện hồi quy logistic trên embedding ảnh. Trên X-quang ngực, zero-shot của MedSigLIP cao hơn CXR Foundation (dựa trên ELIXR) 2,0\% về AUC trung bình dù chỉ dùng ảnh 448 so với 1280, và cao hơn 7,1\% ở phát hiện gãy xương. Trên da liễu, zero-shot của MedSigLIP (0,851) vượt Derm Foundation dùng linear probe (0,843). Trên mô bệnh học, MedSigLIP (0,870) vẫn thấp hơn mô hình chuyên biệt Path Foundation (0,897).
+
+\paragraph{Nhận xét.} MedSigLIP gom được ưu điểm của cả hai hướng: bộ mã hóa lớn và rẻ của SigLIP, dữ liệu lâm sàng đa phương thức của hướng y khoa, và một chiến lược trộn dữ liệu để không quên tri thức tổng quát. Nhóm nhận thấy chiến lược trộn này trùng với cảnh báo về quên thảm họa mà BiomedCLIP đã nêu, dù báo cáo MedGemma không trích dẫn trực tiếp. Hạn chế là báo cáo chỉ so MedSigLIP với các mô hình chuyên biệt, không so trực tiếp với SigLIP gốc, và chưa dùng các cải tiến của SigLIP~2.
+
+% ------------------------------------------------------------
+\section{Đối chiếu theo framework}
+\label{sec:c2-sosanh}
+
+Hình~\ref{fig:c2-luoi} đặt các phương pháp cạnh nhau theo từng bước của framework; ô có viền đậm đánh dấu thành phần thay đổi so với phương pháp được kế thừa. Bảng~\ref{tab:c2-dulieu} đi sâu vào Bước~1, khâu chuẩn bị dữ liệu offline, nơi các phương pháp khác nhau nhiều nhất nhưng thường ít được so sánh.
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  hd/.style={align=center, font=\scriptsize\bfseries, text width=2.3cm, minimum height=0.7cm},
+  nm/.style={align=left, font=\scriptsize, text width=2.0cm, anchor=west},
+  chg/.style={draw=blue!50!black, line width=1.1pt, align=center, font=\scriptsize,
+              text width=2.25cm, minimum height=1.0cm, inner sep=2pt},
+  same/.style={draw=gray!45, align=center, font=\scriptsize, text=gray!55!black,
+              text width=2.25cm, minimum height=1.0cm, inner sep=2pt},
+  na/.style={draw=gray!45, dashed, align=center, font=\scriptsize\itshape, text=gray!55!black,
+              text width=2.25cm, minimum height=1.0cm, inner sep=2pt}
+]
+\def\dx{2.55}
+\foreach \t [count=\i] in {B1. Dữ liệu,B2. Mã hóa ảnh,B3. Mã hóa văn bản,B4. Hàm căn chỉnh,B5. Chiến lược huấn luyện,B6. Cách dùng}
+  \node[hd] at (2.4+\dx*\i-\dx,0) {\t};
+\node[nm, font=\scriptsize\bfseries] at (-1.15,0) {Mô hình\\(kế thừa từ)};
+% ---- Nhanh tong quat ----
+\node[nm] at (-1.15,-1.2) {\textbf{ConVIRT}\\(mô hình gốc)};
+\node[same] at (2.4,-1.2) {MIMIC-CXR 217k cặp, xương 48k cặp};
+\node[same] at (4.95,-1.2) {ResNet50 (ImageNet)};
+\node[same] at (7.5,-1.2) {ClinicalBERT, khóa 6 lớp đầu};
+\node[same] at (10.05,-1.2) {InfoNCE hai chiều};
+\node[same] at (12.6,-1.2) {Học cả hai bộ mã hóa, batch 32};
+\node[same] at (15.15,-1.2) {Linear probe, fine-tune};
+
+\node[nm] at (-1.15,-2.4) {\textbf{CLIP}\\(ConVIRT)};
+\node[chg] at (2.4,-2.4) {WIT: 400 triệu cặp web};
+\node[chg] at (4.95,-2.4) {ResNet hoặc ViT, học từ đầu};
+\node[chg] at (7.5,-2.4) {Transformer, học từ đầu};
+\node[chg] at (10.05,-2.4) {Softmax đối xứng, $\tau$ học được};
+\node[chg] at (12.6,-2.4) {Từ đầu, batch 32.768};
+\node[chg] at (15.15,-2.4) {Zero-shot bằng prompt};
+
+\node[nm] at (-1.15,-3.6) {\textbf{LiT}\\(CLIP)};
+\node[chg] at (2.4,-3.6) {4 tỷ cặp alt-text, khử trùng lặp};
+\node[chg] at (4.95,-3.6) {ViT-g/14 đã học trên JFT-3B};
+\node[same] at (7.5,-3.6) {Transformer};
+\node[same] at (10.05,-3.6) {Softmax};
+\node[chg] at (12.6,-3.6) {Khóa tháp ảnh, chỉ học văn bản};
+\node[same] at (15.15,-3.6) {Zero-shot};
+
+\node[nm] at (-1.15,-4.8) {\textbf{SigLIP}\\(LiT)};
+\node[chg] at (2.4,-4.8) {WebLI (tiếng Anh)};
+\node[chg] at (4.95,-4.8) {ViT, thêm So-400m};
+\node[same] at (7.5,-4.8) {Transformer};
+\node[chg] at (10.05,-4.8) {Sigmoid trên từng cặp};
+\node[chg] at (12.6,-4.8) {Từ đầu hoặc khóa ảnh, chia khối};
+\node[same] at (15.15,-4.8) {Zero-shot};
+
+\node[nm] at (-1.15,-6.0) {\textbf{SigLIP 2}\\(SigLIP)};
+\node[chg] at (2.4,-6.0) {WebLI 109 ngôn ngữ, lọc thiên lệch};
+\node[chg] at (4.95,-6.0) {Giữ kiến trúc, thêm NaFlex};
+\node[chg] at (7.5,-6.0) {Tokenizer Gemma đa ngôn ngữ};
+\node[chg] at (10.05,-6.0) {Sigmoid + LocCa + tự chưng cất};
+\node[chg] at (12.6,-6.0) {Huấn luyện theo giai đoạn};
+\node[chg] at (15.15,-6.0) {Zero-shot, đặc trưng dày};
+
+\draw[gray!60, dashed] (-1.2,-6.72) -- (16.4,-6.72);
+% ---- Nhanh y khoa ----
+\node[nm] at (-1.15,-7.45) {\textbf{CheXzero}\\(CLIP)};
+\node[chg] at (2.4,-7.45) {MIMIC-CXR 377k ảnh};
+\node[same] at (4.95,-7.45) {ViT-B/32 của CLIP};
+\node[same] at (7.5,-7.45) {Transformer của CLIP};
+\node[same] at (10.05,-7.45) {Softmax};
+\node[chg] at (12.6,-7.45) {Tinh chỉnh từ CLIP};
+\node[chg] at (15.15,-7.45) {Prompt dương và âm};
+
+\node[nm] at (-1.15,-8.65) {\textbf{BiomedCLIP}\\(CLIP)};
+\node[chg] at (2.4,-8.65) {PMC-15M từ bài báo};
+\node[chg] at (4.95,-8.65) {ViT-B/16 (ImageNet), 224 hoặc 384};
+\node[chg] at (7.5,-8.65) {PubMedBERT, 256 token};
+\node[same] at (10.05,-8.65) {Softmax};
+\node[chg] at (12.6,-8.65) {Khởi tạo theo miền, patch dropout};
+\node[same] at (15.15,-8.65) {Zero-shot, truy hồi};
+
+\node[nm] at (-1.15,-9.85) {\textbf{ELIXR-C}\\(CLIP)};
+\node[chg] at (2.4,-9.85) {X-quang ngực 3 nguồn, 1280$\times$1280};
+\node[chg] at (4.95,-9.85) {EfficientNet-L2 (SupCon)};
+\node[chg] at (7.5,-9.85) {T5, học từ đầu};
+\node[same] at (10.05,-9.85) {Softmax, $\tau = 0{,}07$};
+\node[chg] at (12.6,-9.85) {Khởi tạo từ SupCon, batch 64};
+\node[chg] at (15.15,-9.85) {Zero-shot, MLP probe};
+
+\node[nm] at (-1.15,-11.05) {\textbf{MedSigLIP}\\(SigLIP)};
+\node[chg] at (2.4,-11.05) {33 triệu cặp y khoa + WebLI};
+\node[same] at (4.95,-11.05) {So-400m của SigLIP};
+\node[same] at (7.5,-11.05) {Của SigLIP-400M};
+\node[na] at (10.05,-11.05) {Nguồn không nêu rõ};
+\node[chg] at (12.6,-11.05) {Tinh chỉnh, dữ liệu y khoa 2\%};
+\node[same] at (15.15,-11.05) {Zero-shot, linear probe};
+\end{tikzpicture}}
+\caption[Các mô hình đặt cạnh nhau theo từng bước của framework]{Các mô hình đặt cạnh nhau theo từng bước của framework. Ô viền đậm: khác với mô hình được kế thừa (ghi trong ngoặc ở cột đầu). Ô xám: giữ nguyên. Ô viền gạch: nguồn không nêu. Nguồn: nhóm tổng hợp từ các bài gốc được trích trong Mục~\ref{sec:c2-tongquat} và Mục~\ref{sec:c2-ykhoa}.}
+\label{fig:c2-luoi}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption[So sánh Bước 1: chuẩn bị dữ liệu offline]{So sánh Bước~1: chuẩn bị dữ liệu offline. Nguồn: nhóm tổng hợp từ các bài gốc.}
+\label{tab:c2-dulieu}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{2.95cm}@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Nguồn và quy mô} & \textbf{Ghép cặp và chọn lọc} & \textbf{Tiền xử lý ảnh} & \textbf{Tiền xử lý văn bản} \\
+\midrule
+ConVIRT & MIMIC-CXR (217 nghìn cặp), ảnh xương (48 nghìn cặp) & Bỏ cặp có văn bản rỗng hoặc dưới 3 token & Cạnh dài 256, tăng cường 5 phép, về 224$\times$224 & Chỉ giữ Findings và Impression; lấy ngẫu nhiên 1 câu \\
+CLIP & WIT: 400 triệu cặp từ Internet & 500 nghìn truy vấn, tối đa 20 nghìn cặp mỗi truy vấn & Chỉ cắt vuông ngẫu nhiên & Dùng nguyên văn bản \\
+LiT & 4 tỷ cặp ảnh và alt-text & Theo quy trình ALIGN, lọc văn bản đơn giản hơn; loại ảnh gần trùng với tập đánh giá & Không tăng cường ở thí nghiệm lớn, tính sẵn embedding ảnh & Văn bản ngắn (thử trên YFCC100m: quá 16 token không đáng chi phí) \\
+SigLIP & WebLI, chỉ cặp tiếng Anh & Theo WebLI & 224$\times$224 (bản phát hành: 256 mảnh) & SentencePiece 32 nghìn từ, 16 token (bản phát hành: 64) \\
+SigLIP 2 & WebLI: 10 tỷ ảnh, 109 ngôn ngữ & 90\% tiếng Anh, 10\% ngôn ngữ khác; lọc thiên lệch & 256$\times$256; NaFlex giữ tỉ lệ khung gốc & Chữ thường, tokenizer Gemma 256 nghìn từ, 64 token \\
+\midrule
+CheXzero & MIMIC-CXR: 377.110 ảnh & Mỗi lượt chụp chọn ảnh tư thế AP/PA & 224$\times$224, đệm viền 0, chuẩn hóa & BPE 49.408 từ, cắt ở 77 token \\
+BiomedCLIP & PMC-15M: 15,28 triệu cặp từ 4,4 triệu bài báo & Trích hình và chú thích từ gói bài báo; chưa tách hình ghép & 224 (thử 384) & PubMedBERT, 256 token \\
+ELIXR-C & X-quang ngực từ 5 bệnh viện ở Ấn Độ, 1 bệnh viện ở Mỹ và MIMIC-CXR & Ưu tiên Impression, không có thì Findings & 1280$\times$1280; lật ngang, xoay $\pm 15^\circ$ & SentencePiece 32 nghìn từ (học từ PubMed), 128 token \\
+MedSigLIP & Hơn 33 triệu cặp y khoa, giữ WebLI & Theo Med-Gemini: chọn lát CT theo báo cáo, chú thích là câu nhắc tới lát cắt; nhãn EyePACS chuyển thành câu & 896$\times$896; CT ghép 3 cửa sổ vào 3 kênh & Theo Med-Gemini \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------
+\section{Thảo luận}
+\label{sec:c2-thaoluan}
+
+Đặt các mô hình trên cùng framework cho thấy ba xu hướng. Thứ nhất, \emph{dữ liệu} là khâu thay đổi nhiều nhất và quyết định nhiều nhất: từ vài trăm nghìn cặp trong bệnh viện (ConVIRT, CheXzero), lên hàng trăm triệu đến hàng tỷ cặp trên web (CLIP, LiT, SigLIP), rồi quay lại dữ liệu y khoa được chọn lọc và tự tạo chú thích công phu (BiomedCLIP, MedSigLIP). Thứ hai, ở \emph{Bước~4 và Bước~5}, hướng đi chung là giảm chi phí: LiT khóa tháp ảnh, SigLIP bỏ chuẩn hóa toàn batch, MedSigLIP tinh chỉnh tiếp thay vì học lại. Thứ ba, khi chuyển sang \emph{miền y khoa}, câu hỏi không chỉ là học thêm tri thức mới mà còn là giữ được tri thức cũ: BiomedCLIP cảnh báo về quên thảm họa, và MedSigLIP xử lý bằng cách trộn 2\% dữ liệu y khoa vào dữ liệu gốc.
+
+Từ đó, đồ án xác định hai khoảng trống. Báo cáo gốc của MedSigLIP chỉ so với các mô hình chuyên biệt (CXR Foundation, Derm Foundation, Path Foundation), nên chưa cho thấy rõ việc thích nghi miền đã thay đổi SigLIP đến đâu. Ngoài ra, MedSigLIP chưa tận dụng các cải tiến của SigLIP~2 như bộ giải mã định vị hay đặc trưng dày. Chương tiếp theo trình bày chi tiết phương pháp của SigLIP và MedSigLIP trên framework đã nêu, làm cơ sở cho việc phân tích và thử nghiệm.
