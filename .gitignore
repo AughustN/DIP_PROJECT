@@ -10,9 +10,12 @@
 !/README.md
 !/.gitignore
 
-# 1.1 Doc: only main.pdf and the .tex sources in latex/
+# 1.1 Doc: main.pdf, the .tex sources in latex/, and what they need to compile
 /1.1 Doc/*
 !/1.1 Doc/main.pdf
+!/1.1 Doc/refs.bib
+!/1.1 Doc/images/
+!/1.1 Doc/figures/
 !/1.1 Doc/latex/
 /1.1 Doc/latex/*
 !/1.1 Doc/latex/*.tex

@@ -28,7 +28,7 @@ Chapter 3 presents MedSigLIP as the main method: data sources, pairing and filte
 
 The repository contains six folders and two files.
 
-1. `1.1 Doc`: the compiled report `main.pdf`, with its LaTeX source (`main.tex` and one file per chapter) in the `latex` subfolder.
+1. `1.1 Doc`: the compiled report `main.pdf` and everything needed to rebuild it: the LaTeX source (`main.tex` and one file per chapter) in `latex`, the figures in `figures`, the logos in `images`, and the bibliography `refs.bib`. Figures taken from papers are cropped from the original PDFs and cited in their captions.
 2. `1.2 BTLN`: group assignment materials.
 3. `1.3. Slide`: the seminar slide deck (`.pptx`).
 4. `1.4. Reference`: papers used as sources, grouped into surveys and per model architecture.

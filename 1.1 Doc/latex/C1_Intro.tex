@@ -153,7 +153,7 @@ Không gian biểu diễn chung do MedSigLIP học được có thể dùng ngay
   \item \textbf{Phân loại bệnh khi chưa có dữ liệu gán nhãn.} Khi cần nhận diện một dấu hiệu mới, bệnh viện chỉ cần viết câu mô tả cho từng lớp thay vì thu thập và gán nhãn ảnh; trên X-quang ngực, cách làm này của MedSigLIP đã vượt mô hình chuyên biệt (Mục~\ref{subsec:ungdung}). Hình~\ref{fig:app-zeroshot} minh họa với CheXzero, một mô hình cùng hướng.
   \begin{figure}[H]
     \centering
-    \includegraphics[width=0.58\linewidth]{pics/1a_zeroshot_chexzero_pipeline.png}
+    \includegraphics[width=0.58\linewidth]{figures/1a_zeroshot_chexzero_pipeline.png}
     \caption{CheXzero học từ cặp ảnh X-quang ngực và báo cáo (a), rồi phân loại bệnh bằng cách so ảnh với câu mô tả có và không có bệnh (b). Nguồn: \textcite{tiu2022chexzero}.}
     \label{fig:app-zeroshot}
   \end{figure}
@@ -163,13 +163,13 @@ Không gian biểu diễn chung do MedSigLIP học được có thể dùng ngay
     \centering
     \begin{subfigure}[c]{0.52\linewidth}
       \centering
-      \includegraphics[width=\linewidth]{pics/3a_retrieval_biomedclip_examples.png}
+      \includegraphics[width=\linewidth]{figures/3a_retrieval_biomedclip_examples.png}
       \caption{}
     \end{subfigure}
     \hfill
     \begin{subfigure}[c]{0.46\linewidth}
       \centering
-      \includegraphics[width=\linewidth]{pics/3b_retrieval_xtra_architecture.png}
+      \includegraphics[width=\linewidth]{figures/3b_retrieval_xtra_architecture.png}
       \caption{}
     \end{subfigure}
     \caption{Truy hồi ảnh y khoa. (a) Bốn ảnh được truy hồi cho mỗi câu mô tả, khung vàng là ảnh đúng. Nguồn: \textcite{zhang2025biomedclip}. (b) X-TRA truy hồi ảnh X-quang và báo cáo tương tự để hỗ trợ phân loại, phát hiện bất thường và truy hồi báo cáo. Nguồn: \textcite{zhao2025clipmed}.}
@@ -181,14 +181,14 @@ Không gian biểu diễn chung do MedSigLIP học được có thể dùng ngay
     \centering
     \begin{subfigure}{0.68\linewidth}
       \centering
-      \includegraphics[width=\linewidth]{pics/4a_report_medgemma_cxr_examples.png}
+      \includegraphics[width=\linewidth]{figures/4a_report_medgemma_cxr_examples.png}
       \caption{}
     \end{subfigure}
 
     \vspace{0.5em}
     \begin{subfigure}{0.48\linewidth}
       \centering
-      \includegraphics[width=\linewidth]{pics/4b_report_medgemma_cxr_eval.png}
+      \includegraphics[width=\linewidth]{figures/4b_report_medgemma_cxr_eval.png}
       \caption{}
     \end{subfigure}
     \caption{Sinh mô tả X-quang ngực với MedGemma. (a) MedGemma 4B mô tả hai ảnh X-quang ngực, kèm kết luận của bác sĩ để đối chiếu. (b) Bác sĩ chẩn đoán hình ảnh so sánh 306 báo cáo do MedGemma 4B sinh ra với báo cáo gốc trên bộ MIMIC-CXR. Nguồn: \textcite{sellergren2025medgemma}.}
