@@ -1,0 +1,299 @@
+% ============================================================
+% Chương 4. Thực nghiệm và Đánh giá
+% Đối chứng trực tiếp MedSigLIP (google/medsiglip-448) và SigLIP-400M (google/siglip-so400m-patch14-384)
+% Số liệu v2 trích xuất từ outputs/all_waves_comparison_v2.csv và các tệp few_shot_*_v2.json
+% ============================================================
+
+\chapter{Thực nghiệm và Đánh giá}
+\label{chap:experiment}
+
+Như đã nêu ở cuối Chương~\ref{chap:method}, công bố gốc của MedSigLIP~\cite{sellergren2026natmed,sellergren2025medgemma} chỉ đối chiếu mô hình này với các bộ mã hóa chuyên biệt theo từng chuyên khoa (CXR Foundation, Derm Foundation, Path Foundation), chưa so sánh trực tiếp với mô hình nền \mbox{SigLIP-400M}. Do đó, chưa tách riêng được phần đóng góp của bước thích nghi miền y khoa (trộn 2\% dữ liệu lâm sàng). Chương này thực hiện phép so sánh đối chứng giữa \mbox{SigLIP-400M} và \mbox{MedSigLIP} trên cùng quy trình tiền xử lý, suy luận và tập kiểm tra qua sáu chuyên khoa.
+
+% ------------------------------------------------------------
+\section{Thiết lập thực nghiệm và giao thức đánh giá}
+\label{sec:c4-setup}
+
+\subsection{Mô hình đối chứng và hạ tầng thực thi}
+\label{subsec:c4-models}
+
+Cả hai mô hình đối chứng đều dùng chung kiến trúc tháp ảnh SoViT-400m/14~\cite{alabdulmohsin2023sovit} và cho ra vector biểu diễn $d = 1152$ chiều:
+\begin{itemize}
+  \item \textbf{SigLIP-400M} (\texttt{google/siglip-so400m-patch14-384})~\cite{zhai2023siglip}: mô hình nền tổng quát tiền huấn luyện trên ảnh--văn bản tự nhiên WebLI, kích thước đầu vào $384\times 384$ ($27\times 27 = 729$ mảnh ảnh).
+  \item \textbf{MedSigLIP} (\texttt{google/medsiglip-448})~\cite{google2025medsiglip,sellergren2026natmed}: biến thể đã trải qua bước thích nghi miền y khoa trên hỗn hợp dữ liệu WebLI + 2\% ảnh--văn bản lâm sàng, kích thước đầu vào $448\times 448$ ($32\times 32 = 1024$ mảnh ảnh).
+\end{itemize}
+
+Toàn bộ quá trình trích xuất đặc trưng (embedding) và đánh giá được thực thi trên Kaggle Cloud với GPU NVIDIA Tesla T4 (16\,GB VRAM), sử dụng PyTorch và thư viện Hugging Face \texttt{transformers}. Các bộ phân loại tuyến tính ở chế độ Linear Probe và Few-Shot được huấn luyện bằng \texttt{scikit-learn} trên CPU từ các vector embedding $L_2$-normalized đã lưu trữ.
+
+\subsection{Chuẩn hóa giao thức tiền xử lý và suy luận}
+\label{subsec:c4-protocol}
+
+Để phép so sánh phản ánh đúng năng lực biểu diễn của hai mô hình và tránh các sai lệch kỹ thuật phát hiện ở vòng thử nghiệm sơ bộ, thực nghiệm chính thức áp dụng nhất quán bốn quy chuẩn sau:
+\begin{enumerate}
+  \item \textbf{Tiền xử lý ảnh khớp cấu hình gốc:} Ảnh đầu vào được thay đổi kích thước bằng phép nội suy song tuyến tính (\texttt{bilinear}, \texttt{align\_corners=False}, \texttt{antialias=False}) và chuẩn hóa tuyến tính từ $[0, 1]$ về $[-1, 1]$ đúng theo tệp \texttt{preprocessor\_config.json} của hai mô hình, thay cho phép nội suy \texttt{bicubic} có khử răng cưa.
+  \item \textbf{Chấm điểm Zero-Shot bằng hàm Sigmoid:} Thay vì dùng hàm softmax trên tích vô hướng nhân hệ số cố định, xác suất/điểm dự đoán cho từng lớp được tính trực tiếp theo hàm mất mát gốc của SigLIP~\cite{zhai2023siglip}:
+  \begin{equation}
+    s(I, T_k) = \sigma\big(\exp(\tau) \cdot (x \cdot \bar{y}_k) + b\big),
+    \label{eq:c4-sigmoid-zs}
+  \end{equation}
+  với $\tau$ (\texttt{logit\_scale}) và $b$ (\texttt{logit\_bias}) là các tham số nhiệt độ và độ lệch được học sẵn trong checkpoint của từng mô hình.
+  \item \textbf{Chuẩn hóa prompt y khoa:} Các mẫu câu mô tả lớp được biên soạn theo tài liệu MedGemma (Phụ lục, Bảng~A3)~\cite{sellergren2025medgemma} và ELIXR~\cite{xu2023elixr}, mô tả đúng phương thức chụp và dấu hiệu lâm sàng (ví dụ ảnh soi da, mô bệnh học, X-quang ngực) thay vì các câu chung chung.
+  \item \textbf{Linear Probe và Few-Shot:} Trước khi đưa vào hồi quy logistic (\texttt{LogisticRegression} với \texttt{class\_weight="balanced"}, \texttt{max\_iter=2000}), embedding được chuẩn hóa bằng \texttt{StandardScaler} khớp riêng trên tập huấn luyện. Hệ số điều chuẩn $C$ được chọn trên tập kiểm định qua tập giá trị mở rộng $C \in \{10^{-4}, 10^{-3}, \dots, 10^{3}, 10^{4}\}$ nhằm tránh hiện tượng thiếu khớp khi không gian đặc trưng $1152$ chiều có mức độ tách lớp cao. Ở chế độ Few-Shot, với mỗi $k \in \{1, 5, 10, 20\}$ mẫu/lớp, thực nghiệm lặp qua 5 seeds ngẫu nhiên để báo cáo \texttt{mean $\pm$ std}.
+\end{enumerate}
+
+\subsection{Chỉ số đánh giá}
+\label{subsec:c4-metrics}
+
+Do dữ liệu y khoa thường mất cân bằng lớp nghiêm trọng, thực nghiệm sử dụng bốn chỉ số bổ trợ lẫn nhau:
+\begin{itemize}
+  \item \textbf{AUROC} (Area Under the ROC Curve): chỉ số chính đo khả năng phân tách thứ hạng xác suất, tính theo chiến lược một lớp so với phần còn lại (One-vs-Rest) cho bài toán đa lớp.
+  \item \textbf{BACC} (Balanced Accuracy): trung bình độ nhạy trên từng lớp, phản ánh độ chính xác phân loại tại ngưỡng quyết định khi tỷ lệ lớp chênh lệch.
+  \item \textbf{AUPRC} (Area Under the Precision--Recall Curve) và \textbf{Macro-F1}: đánh giá độ tin cậy trên các lớp thiểu số và sự cân bằng giữa độ chính xác và độ phủ.
+\end{itemize}
+
+% ------------------------------------------------------------
+\section{Bộ dữ liệu thực nghiệm}
+\label{sec:c4-datasets}
+
+Thực nghiệm bao phủ \textbf{12 tác vụ phân loại} trải trên \textbf{6 chuyên khoa} (X-quang ngực, da liễu, mô bệnh học, nhãn khoa, nội soi tiêu hóa và huyết học), gồm nhóm ảnh thu nhỏ $28\times 28$ và nhóm ảnh lâm sàng độ phân giải cao. Bảng~\ref{tab:c4-datasets} tóm tắt quy mô và quy cách chia tách từng bộ dữ liệu.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tổng hợp 12 tác vụ y khoa sử dụng trong thực nghiệm đối chứng.}
+  \label{tab:c4-datasets}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \setlength{\aboverulesep}{0pt}
+  \setlength{\belowrulesep}{0pt}
+  \begin{tabular}{@{}ll|rr|>{\raggedright\arraybackslash}p{4.6cm}@{}}
+    \toprule
+    Resolution & Task & Train $N$ & Test $N$ & Domain \& Split Protocol \\
+    \midrule
+    \multirow{4}{*}{Low-Res (28$\times$28)}
+      & \texttt{pneumoniamnist}~\cite{yang2023medmnist} & 4,708 & 624 & Radiology (2-class) \\
+      & \texttt{dermamnist}~\cite{yang2023medmnist} & 7,007 & 2,005 & Dermatology (7-class) \\
+      & \texttt{bloodmnist}~\cite{yang2023medmnist} & 11,959 & 3,421 & Hematology (8-class) \\
+      & \texttt{retinamnist}~\cite{yang2023medmnist} & 1,080 & 400 & Ophthalmology (5-grade) \\
+    \midrule
+    \multirow{8}{*}{High-Res}
+      & \texttt{pad\_ufes\_20}~\cite{pacheco2020padufes} & 1,491 & 460 & Clinical Dermatology (6-class) \\
+      & \texttt{breakhis}~\cite{spanhol2016breakhis} & 5,146 & 1,338 & Histopathology (8-class, patient-split) \\
+      & \texttt{breakhis\_binary}~\cite{spanhol2016breakhis} & 5,146 & 1,338 & Histopathology (2-class, patient-split) \\
+      & \texttt{kvasir\_v2}~\cite{pogorelov2017kvasir} & 5,600 & 1,200 & GI Endoscopy (8-class) \\
+      & \texttt{isic\_2019}~\cite{combalia2019isic} & 17,731 & 3,800 & Dermoscopy (8-class) \\
+      & \texttt{aptos\_2019}~\cite{aptos2019} & 2,930 & 366 & Diabetic Retinopathy (5-grade) \\
+      & \texttt{rsna\_binary}~\cite{shih2019rsna} & 18,678 & 4,003 & Chest X-ray DICOM (2-class, patient-split) \\
+      & \texttt{rsna\_3class}~\cite{shih2019rsna} & 18,678 & 4,003 & Chest X-ray DICOM (3-class, patient-split) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Hai lưu ý quan trọng trong khâu chuẩn bị dữ liệu:
+\begin{itemize}
+  \item \textbf{Chia tách theo định danh bệnh nhân (\texttt{patient\_id}):} Trên \texttt{breakhis} và \texttt{rsna}, nhiều ảnh chụp hoặc nhiều mảnh cắt có thể thuộc cùng một bệnh nhân. Việc chia tách ngẫu nhiên theo ảnh sẽ gây rò rỉ dữ liệu giữa tập huấn luyện và tập kiểm tra. Thực nghiệm chia chặt chẽ theo \texttt{patient\_id}, đồng thời ở \texttt{breakhis} ràng buộc mọi tập con (\texttt{train/val/test}) đều có mặt đủ cả 8 phân lớp để tránh lỗi \texttt{NaN} khi tính AUROC.
+  \item \textbf{Giải mã DICOM gốc cho RSNA:} Với bộ dữ liệu RSNA, thực nghiệm giải mã trực tiếp tệp DICOM nguyên bản từ cuộc thi RSNA Pneumonia Detection Challenge bằng \texttt{pydicom}, áp dụng bảng tra giá trị hiển thị (\texttt{apply\_voi\_lut}) và chuẩn hóa đảo cực đối với ảnh có \texttt{PhotometricInterpretation = MONOCHROME1}.
+\end{itemize}
+
+\FloatBarrier
+
+% ------------------------------------------------------------
+\section{Kết quả định lượng: So sánh MedSigLIP và SigLIP-400M}
+\label{sec:c4-results}
+
+Bảng~\ref{tab:c4-main-results} tổng hợp kết quả định lượng trên 12 tác vụ qua cả ba chế độ đánh giá (Zero-Shot với prompt y khoa, Linear Probe trên toàn bộ tập huấn luyện, và Few-Shot 20 mẫu/lớp). Tính chung, MedSigLIP vượt SigLIP-400M trên 10/12 tác vụ về LP AUROC, 10/12 tác vụ về FS20 AUROC, và 8/12 tác vụ về ZS AUROC. Riêng trên 8/8 tác vụ ảnh độ phân giải cao, MedSigLIP đều cao hơn ở cả LP AUROC lẫn FS20 AUROC.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Kết quả đối chứng giữa SigLIP-400M và MedSigLIP trên 12 tác vụ]{Kết quả đối chứng giữa SigLIP-400M (S) và MedSigLIP (M) trên 12 tác vụ. Giá trị in đậm thể hiện mô hình tốt hơn trong từng cặp ở cùng tác vụ.}
+  \label{tab:c4-main-results}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\aboverulesep}{0pt}
+  \setlength{\belowrulesep}{0pt}
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tabular}{@{}lc|cc|cccc|cc@{}}
+    \toprule
+    Task & Model & \multicolumn{2}{c|}{Zero-Shot (Med)} & \multicolumn{4}{c|}{Linear Probe (Full Train)} & \multicolumn{2}{c@{}}{Few-Shot ($k=20$)} \\
+     & & BACC & AUROC & BACC & AUROC & AUPRC & F1 & BACC & AUROC \\
+    \midrule
+    \multirow{2}{*}{\texttt{pneumoniamnist}}
+      & S & \textbf{0,5103} & 0,1857 & 0,8158 & 0,9464 & 0,9641 & 0,8328 & \textbf{0,8232} & \textbf{0,9137} \\
+      & M & 0,3739 & \textbf{0,1859} & \textbf{0,8397} & \textbf{0,9642} & \textbf{0,9748} & \textbf{0,8563} & \textbf{0,8232} & 0,9106 \\
+    \multirow{2}{*}{\texttt{dermamnist}}
+      & S & \textbf{0,1904} & 0,4250 & 0,5371 & \textbf{0,9369} & \textbf{0,6041} & \textbf{0,5718} & 0,4655 & 0,8316 \\
+      & M & 0,1895 & \textbf{0,5024} & \textbf{0,5392} & 0,9344 & 0,5984 & 0,5711 & \textbf{0,4952} & \textbf{0,8386} \\
+    \multirow{2}{*}{\texttt{bloodmnist}}
+      & S & 0,1793 & 0,5401 & 0,8779 & 0,9901 & 0,9387 & 0,8832 & 0,6625 & 0,9301 \\
+      & M & \textbf{0,2160} & \textbf{0,5539} & \textbf{0,8906} & \textbf{0,9914} & \textbf{0,9469} & \textbf{0,8919} & \textbf{0,6723} & \textbf{0,9360} \\
+    \multirow{2}{*}{\texttt{retinamnist}}
+      & S & 0,2000 & 0,4791 & \textbf{0,3737} & \textbf{0,7708} & \textbf{0,4439} & \textbf{0,3546} & \textbf{0,3645} & \textbf{0,7017} \\
+      & M & \textbf{0,2374} & \textbf{0,5026} & 0,3414 & 0,7526 & 0,4390 & 0,3283 & 0,3541 & 0,6982 \\
+    \midrule
+    \multirow{2}{*}{\texttt{pad\_ufes\_20}}
+      & S & 0,4787 & 0,7390 & \textbf{0,6509} & 0,9321 & \textbf{0,7736} & \textbf{0,6757} & \textbf{0,6584} & 0,8928 \\
+      & M & \textbf{0,6098} & \textbf{0,8719} & 0,6456 & \textbf{0,9335} & 0,7498 & 0,6684 & 0,6512 & \textbf{0,9099} \\
+    \multirow{2}{*}{\texttt{breakhis}}
+      & S & \textbf{0,1951} & 0,5177 & 0,2776 & 0,7829 & 0,3424 & 0,2548 & 0,2972 & 0,7266 \\
+      & M & 0,1869 & \textbf{0,5761} & \textbf{0,3344} & \textbf{0,8200} & \textbf{0,3695} & \textbf{0,2921} & \textbf{0,3523} & \textbf{0,7861} \\
+    \multirow{2}{*}{\texttt{breakhis\_binary}}
+      & S & 0,5156 & 0,4311 & 0,8451 & 0,9152 & 0,9649 & 0,8205 & 0,7653 & 0,8311 \\
+      & M & \textbf{0,5372} & \textbf{0,5915} & \textbf{0,8687} & \textbf{0,9422} & \textbf{0,9754} & \textbf{0,8349} & \textbf{0,8147} & \textbf{0,8880} \\
+    \multirow{2}{*}{\texttt{kvasir\_v2}}
+      & S & 0,3333 & \textbf{0,7349} & 0,9200 & 0,9954 & 0,9709 & 0,9200 & 0,8223 & 0,9807 \\
+      & M & \textbf{0,4758} & 0,6357 & \textbf{0,9292} & \textbf{0,9960} & \textbf{0,9744} & \textbf{0,9292} & \textbf{0,8643} & \textbf{0,9881} \\
+    \midrule
+    \multirow{2}{*}{\texttt{isic\_2019}}
+      & S & 0,2417 & \textbf{0,6939} & 0,6503 & 0,9463 & 0,7139 & 0,6653 & 0,5008 & 0,8505 \\
+      & M & \textbf{0,2452} & 0,6828 & \textbf{0,6778} & \textbf{0,9541} & \textbf{0,7374} & \textbf{0,6910} & \textbf{0,5107} & \textbf{0,8574} \\
+    \multirow{2}{*}{\texttt{aptos\_2019}}
+      & S & 0,2848 & 0,5827 & 0,5936 & 0,9209 & 0,6207 & 0,6049 & 0,5138 & 0,8714 \\
+      & M & \textbf{0,3709} & \textbf{0,6439} & \textbf{0,6669} & \textbf{0,9507} & \textbf{0,7138} & \textbf{0,6830} & \textbf{0,6471} & \textbf{0,9367} \\
+    \midrule
+    \multirow{2}{*}{\texttt{rsna\_binary}}
+      & S & 0,5008 & \textbf{0,6912} & 0,7062 & 0,8593 & 0,6470 & 0,7267 & 0,7442 & 0,8255 \\
+      & M & \textbf{0,7434} & 0,6842 & \textbf{0,7594} & \textbf{0,8945} & \textbf{0,7126} & \textbf{0,7766} & \textbf{0,7700} & \textbf{0,8542} \\
+    \multirow{2}{*}{\texttt{rsna\_3class}}
+      & S & 0,5081 & 0,5901 & 0,6808 & 0,8630 & 0,7511 & 0,6875 & 0,6194 & 0,7932 \\
+      & M & \textbf{0,5654} & \textbf{0,6454} & \textbf{0,7363} & \textbf{0,8954} & \textbf{0,8022} & \textbf{0,7421} & \textbf{0,6824} & \textbf{0,8419} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+Hình~\ref{fig:c4-lp-auroc} trực quan hóa so sánh Linear Probe AUROC trên toàn bộ 12 tác vụ, tách bạch rõ sự khác biệt giữa nhóm ảnh thu nhỏ $28\times 28$ và nhóm ảnh lâm sàng độ phân giải cao. Hình~\ref{fig:c4-delta-highres} làm rõ hơn mức chênh lệch $\Delta\text{AUROC}$ trên 8 tác vụ độ phân giải cao qua cả ba chế độ.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/hinh_4_1_lp_auroc_comparison.pdf}
+  \caption[So sánh Linear Probe AUROC trên 12 tác vụ y khoa]{So sánh hiệu năng Linear Probe (AUROC) giữa SigLIP-400M và MedSigLIP trên 12 tác vụ y khoa. MedSigLIP thắng 10/12 tác vụ chung và 8/8 tác vụ ở nhóm độ phân giải cao.}
+  \label{fig:c4-lp-auroc}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/hinh_4_2_delta_auroc_highres.pdf}
+  \caption[Mức cải thiện AUROC của MedSigLIP trên 8 tác vụ độ phân giải cao]{Mức cải thiện $\Delta\text{AUROC} = \text{MedSigLIP} - \text{SigLIP-400M}$ trên 8 tác vụ độ phân giải cao theo ba chế độ: Zero-Shot, Few-Shot (20-shot) và Linear Probe.}
+  \label{fig:c4-delta-highres}
+\end{figure}
+
+\subsection{Phân tích theo chế độ Zero-Shot}
+\label{subsec:c4-zeroshot}
+
+Ở chế độ không dùng nhãn huấn luyện (Zero-Shot), bước thích nghi miền giúp tháp văn bản và tháp ảnh của MedSigLIP khớp hơn với thuật ngữ lâm sàng trên phần lớn chuyên khoa:
+\begin{itemize}
+  \item Trên \texttt{pad\_ufes\_20} (da liễu lâm sàng), ZS AUROC tăng từ $0,7390$ lên $0,8719$ ($+0,1329$) và ZS BACC tăng từ $0,4787$ lên $0,6098$. Trên \texttt{breakhis\_binary} (mô bệnh học), ZS AUROC tăng $+0,1604$ (từ $0,4311$ lên $0,5915$).
+  \item Trên \texttt{rsna\_binary} (X-quang ngực), dù ZS AUROC của hai mô hình gần nhau ($0,6842$ so với $0,6912$), MedSigLIP đạt ZS BACC $0,7434$, cao hơn hẳn mức $0,5008$ (tương đương đoán ngẫu nhiên) của SigLIP-400M; điều này cho thấy điểm sigmoid của MedSigLIP được hiệu chỉnh tốt hơn quanh ngưỡng phân loại. Trên \texttt{aptos\_2019} (nhãn khoa), MedSigLIP tăng cả ZS AUROC ($+0,0612$) lẫn ZS BACC ($+0,0861$).
+  \item Ngoại lệ là \texttt{kvasir\_v2} (nội soi): MedSigLIP có ZS BACC cao hơn ($0,4758$ so với $0,3333$) nhưng ZS AUROC lại thấp hơn ($0,6357$ so với $0,7349$). Nội soi tiêu hóa không nằm trong 4 chuyên khoa chính của dữ liệu tinh chỉnh MedSigLIP (Mục~\ref{sec:c3-offline}), nên các khái niệm chi tiết như \emph{dyed-lifted-polyps} hay \emph{z-line} vẫn nhạy với cách viết prompt.
+\end{itemize}
+
+\subsection{Phân tích theo chế độ Linear Probe}
+\label{subsec:c4-linearprobe}
+
+Khi huấn luyện bộ phân loại tuyến tính trên toàn bộ tập train, biểu diễn đặc trưng của MedSigLIP ổn định hơn ở tất cả các chuyên khoa độ phân giải cao:
+\begin{itemize}
+  \item Chẩn đoán hình ảnh và nhãn khoa tăng nhiều nhất. Trên \texttt{rsna\_binary} và \texttt{rsna\_3class}, LP AUROC tăng lần lượt $+0,0352$ ($0,8945$ so với $0,8593$) và $+0,0324$ ($0,8954$ so với $0,8630$), kèm mức tăng LP BACC hơn $5{,}3$ điểm phần trăm ($0,7594$ so với $0,7062$ và $0,7363$ so với $0,6808$). Trên \texttt{aptos\_2019}, LP AUROC tăng $+0,0298$ ($0,9507$ so với $0,9209$) và LP BACC tăng từ $0,5936$ lên $0,6669$. Kết quả này khớp với phân bố dữ liệu tinh chỉnh ở Chương~\ref{chap:method}, nơi chẩn đoán hình ảnh ($60{,}95\%$) và nhãn khoa ($28{,}7\%$) chiếm tỷ trọng lớn nhất.
+  \item Trên \texttt{breakhis} (8 lớp) và \texttt{breakhis\_binary}, MedSigLIP tăng LP AUROC lần lượt $+0,0371$ ($0,8200$ so với $0,7829$) và $+0,0270$ ($0,9422$ so với $0,9152$). Tuy vậy, BACC trên bài toán 8 lớp vẫn dừng ở $0,3344$, cho thấy phân biệt 8 phân nhóm mô bệnh học chi tiết còn khó khi nhóm dữ liệu này chỉ chiếm $2{,}15\%$ hỗn hợp tinh chỉnh.
+  \item Với \texttt{kvasir\_v2}, cả hai mô hình đều gần chạm trần ($0,9960$ so với $0,9954$), nhưng MedSigLIP vẫn nhỉnh hơn ở mọi chỉ số LP. Trên \texttt{isic\_2019} ($17.731$ ảnh huấn luyện), MedSigLIP tăng LP AUROC từ $0,9463$ lên $0,9541$ và LP F1 từ $0,6653$ lên $0,6910$.
+\end{itemize}
+
+\subsection{Phân tích theo chế độ Few-Shot ($k \in \{1, 5, 10, 20\}$)}
+\label{subsec:c4-fewshot}
+
+Đường cong học ít mẫu qua 5 seeds (Hình~\ref{fig:c4-fewshot} và Bảng~\ref{tab:c4-fewshot}) cho thấy lợi thế của MedSigLIP rõ nhất khi số nhãn huấn luyện ít:
+\begin{itemize}
+  \item Trên \texttt{aptos\_2019}, chỉ với $k = 5$ ảnh mỗi lớp, MedSigLIP đạt AUROC $0,8984 \pm 0,0168$, vượt xa mức $0,8714 \pm 0,0118$ mà SigLIP-400M đạt được khi có tới $k = 20$ ảnh mỗi lớp.
+  \item Trên \texttt{rsna\_3class}, MedSigLIP ở $k = 5$ ($0,8010 \pm 0,0179$) cũng vượt qua SigLIP-400M ở $k = 20$ ($0,7932 \pm 0,0087$).
+  \item Độ lệch chuẩn giữa các seed của MedSigLIP thường nhỏ hơn hoặc thu hẹp nhanh khi $k \ge 5$ (ví dụ \texttt{aptos\_2019} tại $k=20$: $\pm 0,0065$ so với $\pm 0,0118$; \texttt{rsna\_binary} tại $k=10$: $\pm 0,0078$ so với $\pm 0,0215$), chứng tỏ không gian embedding y khoa mượt và ít phụ thuộc vào mẫu ngẫu nhiên được chọn.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/hinh_4_3_fewshot_curves.pdf}
+  \caption[Đường cong Few-Shot trên 8 tác vụ độ phân giải cao]{Đường cong hiệu năng Few-Shot AUROC ($k \in \{1, 5, 10, 20\}$, trung bình và dải $\pm 1$ độ lệch chuẩn qua 5 seeds) trên 8 tác vụ độ phân giải cao.}
+  \label{fig:c4-fewshot}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Chi tiết hiệu năng Few-Shot AUROC (\texttt{mean $\pm$ std} qua 5 seeds) trên 8 tác vụ độ phân giải cao.}
+  \label{tab:c4-fewshot}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\aboverulesep}{0pt}
+  \setlength{\belowrulesep}{0pt}
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tabular}{@{}ll|cccc@{}}
+    \toprule
+    Task & Model & $k = 1$ & $k = 5$ & $k = 10$ & $k = 20$ \\
+    \midrule
+    \multirow{2}{*}{\texttt{rsna\_binary}}
+      & SigLIP-400M & $0,6608 \pm 0,1827$ & $0,7603 \pm 0,0538$ & $0,8062 \pm 0,0215$ & $0,8255 \pm 0,0086$ \\
+      & MedSigLIP   & $\mathbf{0,6675 \pm 0,2034}$ & $\mathbf{0,8082 \pm 0,0333}$ & $\mathbf{0,8342 \pm 0,0078}$ & $\mathbf{0,8542 \pm 0,0050}$ \\
+    \multirow{2}{*}{\texttt{rsna\_3class}}
+      & SigLIP-400M & $0,5921 \pm 0,1412$ & $0,7178 \pm 0,0425$ & $0,7777 \pm 0,0154$ & $0,7932 \pm 0,0087$ \\
+      & MedSigLIP   & $\mathbf{0,7098 \pm 0,0914}$ & $\mathbf{0,8010 \pm 0,0179}$ & $\mathbf{0,8229 \pm 0,0092}$ & $\mathbf{0,8419 \pm 0,0079}$ \\
+    \multirow{2}{*}{\texttt{aptos\_2019}}
+      & SigLIP-400M & $0,7408 \pm 0,0709$ & $0,8128 \pm 0,0284$ & $0,8448 \pm 0,0219$ & $0,8714 \pm 0,0118$ \\
+      & MedSigLIP   & $\mathbf{0,8010 \pm 0,0472}$ & $\mathbf{0,8984 \pm 0,0168}$ & $\mathbf{0,9229 \pm 0,0131}$ & $\mathbf{0,9367 \pm 0,0065}$ \\
+    \multirow{2}{*}{\texttt{isic\_2019}}
+      & SigLIP-400M & $0,6320 \pm 0,0284$ & $0,7586 \pm 0,0234$ & $0,8134 \pm 0,0195$ & $0,8505 \pm 0,0081$ \\
+      & MedSigLIP   & $\mathbf{0,6586 \pm 0,0360}$ & $\mathbf{0,7692 \pm 0,0121}$ & $\mathbf{0,8249 \pm 0,0177}$ & $\mathbf{0,8574 \pm 0,0075}$ \\
+    \multirow{2}{*}{\texttt{pad\_ufes\_20}}
+      & SigLIP-400M & $0,7949 \pm 0,0151$ & $0,8559 \pm 0,0146$ & $0,8773 \pm 0,0048$ & $0,8928 \pm 0,0074$ \\
+      & MedSigLIP   & $\mathbf{0,8000 \pm 0,0238}$ & $\mathbf{0,8763 \pm 0,0112}$ & $\mathbf{0,8990 \pm 0,0075}$ & $\mathbf{0,9099 \pm 0,0061}$ \\
+    \multirow{2}{*}{\texttt{breakhis}}
+      & SigLIP-400M & $0,5945 \pm 0,0494$ & $0,6584 \pm 0,0157$ & $0,6979 \pm 0,0063$ & $0,7266 \pm 0,0082$ \\
+      & MedSigLIP   & $\mathbf{0,6023 \pm 0,0223}$ & $\mathbf{0,7203 \pm 0,0285}$ & $\mathbf{0,7462 \pm 0,0168}$ & $\mathbf{0,7861 \pm 0,0185}$ \\
+    \multirow{2}{*}{\texttt{breakhis\_binary}}
+      & SigLIP-400M & $\mathbf{0,6742 \pm 0,1916}$ & $\mathbf{0,7640 \pm 0,0918}$ & $0,8221 \pm 0,0481$ & $0,8311 \pm 0,0316$ \\
+      & MedSigLIP   & $0,6540 \pm 0,0748$ & $0,7252 \pm 0,1748$ & $\mathbf{0,8259 \pm 0,0516}$ & $\mathbf{0,8880 \pm 0,0242}$ \\
+    \multirow{2}{*}{\texttt{kvasir\_v2}}
+      & SigLIP-400M & $0,8931 \pm 0,0192$ & $0,9617 \pm 0,0024$ & $0,9724 \pm 0,0021$ & $0,9807 \pm 0,0012$ \\
+      & MedSigLIP   & $\mathbf{0,9333 \pm 0,0119}$ & $\mathbf{0,9788 \pm 0,0025}$ & $\mathbf{0,9846 \pm 0,0016}$ & $\mathbf{0,9881 \pm 0,0020}$ \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\FloatBarrier
+
+% ------------------------------------------------------------
+\section{Phân tích chuyên sâu và bài học kỹ thuật}
+\label{sec:c4-ablation}
+
+Quá trình chuẩn hóa giao thức đánh giá mang lại ba phát hiện quan trọng về mặt phương pháp luận khi benchmark các mô hình thị giác--ngôn ngữ y khoa.
+
+\subsection{Tác động của độ phân giải ảnh đầu vào}
+\label{subsec:c4-resolution}
+
+Trên bốn tập ảnh thu nhỏ có kích thước gốc $28\times 28$ pixel, khoảng cách giữa MedSigLIP và SigLIP-400M thu hẹp đáng kể; SigLIP-400M thậm chí nhỉnh hơn ở \texttt{dermamnist} (LP AUROC $0,9369$ so với $0,9344$) và \texttt{retinamnist} ($0,7708$ so với $0,7526$). Khi đặt cạnh nhau hai tác vụ cùng chuyên khoa nhãn khoa ở Hình~\ref{fig:c4-res-shortcut}(a), ảnh \texttt{retinamnist} ($28\times 28$) làm nhòe các tổn thương vi mạch như vi phình mạch hay xuất huyết võng mạc khi phóng đại lên $448\times 448$, nên đặc trưng y khoa của MedSigLIP không phát huy được. Ngược lại, trên ảnh đáy mắt độ phân giải cao \texttt{aptos\_2019}, MedSigLIP tăng rõ rệt ở cả Linear Probe ($0,9507$ so với $0,9209$) lẫn Few-Shot 20 ($0,9367$ so với $0,8714$). Các bộ ảnh thu nhỏ $28\times 28$ vì thế khó phản ánh đúng năng lực của các bộ mã hóa độ phân giải cao.
+
+\subsection{Phát hiện và loại bỏ Shortcut Artifact trên RSNA}
+\label{subsec:c4-shortcut}
+
+Ở vòng thử nghiệm sơ bộ, khi sử dụng một bản sao JPEG/PNG đã qua tiền xử lý bên thứ ba của tập RSNA Pneumonia, cả SigLIP-400M lẫn MedSigLIP đều đạt \texttt{LP AUROC = 1,0000} ngay cả ở chế độ 5-shot trên \texttt{rsna\_binary}, nhưng lại bị nghẽn ở mức \texttt{LP BACC = 0,6667} và \texttt{LP AUROC = 0,7903} trên \texttt{rsna\_3class} (Hình~\ref{fig:c4-res-shortcut}(b)). Hiện tượng bất thường này chứng tỏ các ảnh dương tính (\emph{Lung Opacity}) trong bản dữ liệu thứ cấp mang một dấu vết nhân tạo (visual shortcut/artifact từ quy trình nén hoặc vẽ bounding box), khiến bộ phân loại tuyến tính tách 100\% lớp dương tính mà không hề học đặc trưng bệnh lý phổi, đồng thời không phân biệt được hai lớp âm tính còn lại. Khi chuyển sang giải mã trực tiếp tệp DICOM gốc của ban tổ chức bằng \texttt{pydicom}, chỉ số quay về mức thực chất ($0,8945$ cho MedSigLIP và $0,8593$ cho SigLIP-400M trên \texttt{rsna\_binary}; $0,8954$ so với $0,8630$ trên \texttt{rsna\_3class}), khôi phục đúng trật tự năng lực giữa hai mô hình.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/hinh_4_4_resolution_and_shortcut.pdf}
+  \caption[Tác động độ phân giải và loại bỏ Shortcut Artifact]{(a) So sánh cùng chuyên khoa nhãn khoa giữa ảnh $28\times 28$ (\texttt{retinamnist}) và ảnh độ phân giải cao (\texttt{aptos\_2019}). (b) Khác biệt giữa bản JPEG/PNG thứ cấp bị shortcut artifact ($1{,}000$) và bản DICOM gốc trên RSNA.}
+  \label{fig:c4-res-shortcut}
+\end{figure}
+
+\subsection{Ảnh hưởng của chuẩn hóa giao thức đo lường}
+\label{subsec:c4-v1v2}
+
+Bên cạnh dữ liệu RSNA, việc đồng bộ quy trình đo lường cũng giải quyết ba sai số hệ thống: (i) mở rộng trần $C$ của Linear Probe lên $10^4$ giúp khai thác hết khả năng phân tách tuyến tính trên không gian $1152$ chiều (ví dụ \texttt{breakhis} tăng từ mức không hội tụ ở $C=0{,}1$ lên $0,8200$ AUROC sau khi mở rộng $C$); (ii) chuyển từ softmax sang công thức sigmoid gốc giúp điểm Zero-Shot phản ánh đúng độ lệch \texttt{logit\_bias} của SigLIP; và (iii) chia tách theo bệnh nhân có ràng buộc đủ lớp loại bỏ hoàn toàn lỗi \texttt{NaN} khi tính AUROC trên các phân lớp hiếm của \texttt{breakhis}.
+
+\FloatBarrier
+
+% ------------------------------------------------------------
+\section{Thảo luận và hạn chế}
+\label{sec:c4-discussion}
+
+Phép so sánh đối chứng cho thấy bước thích nghi miền với 2\% dữ liệu y khoa trên nền SigLIP-400M giúp MedSigLIP cải thiện ổn định trên ảnh lâm sàng độ phân giải cao, nhất là trong kịch bản ít nhãn (Zero-Shot và Few-Shot). Thực nghiệm vẫn còn ba hạn chế cần lưu ý:
+\begin{enumerate}
+  \item \textbf{Chưa kiểm định ý nghĩa thống kê trên từng mẫu:} Báo cáo đã cung cấp độ lệch chuẩn qua 5 seeds cho toàn bộ thực nghiệm Few-Shot, nhưng chưa chạy kiểm định Bootstrap hoặc DeLong để tính khoảng tin cậy 95\% cho chênh lệch AUROC ở chế độ Linear Probe trên từng tập test đơn lẻ.
+  \item \textbf{Giới hạn ở mô bệnh học đa lớp:} Trên bài toán 8 phân lớp của \texttt{breakhis}, dù MedSigLIP vượt SigLIP-400M ($0,8200$ so với $0,7829$ AUROC), độ chính xác cân bằng vẫn thấp ($0,3344$). Điều này khớp với nhận định của nhóm tác giả gốc~\cite{sellergren2026natmed} rằng tỷ trọng $2{,}15\%$ mô bệnh học chưa đủ để cạnh tranh với các bộ mã hóa chuyên biệt như UNI hay Virchow2.
+  \item \textbf{Phạm vi tác vụ và tài nguyên:} Do giới hạn bộ nhớ và thời gian phiên chạy trên Kaggle GPU T4, thực nghiệm tập trung vào phân loại đơn nhãn và đa lớp trên 12 tác vụ công khai, chưa mở rộng sang các bộ dữ liệu đa nhãn quy mô lớn như MIMIC-CXR hay CheXpert vốn đã được báo cáo trong~\cite{sellergren2025medgemma}.
+\end{enumerate}
