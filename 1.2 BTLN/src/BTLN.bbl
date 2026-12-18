@@ -1,0 +1,913 @@
+\begin{thebibliography}{127}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Achanta et~al.(2009)Achanta, Hemami, Estrada, and
+  S{\"u}sstrunk]{achanta2009frequency}
+Radhakrishna Achanta, Sheila Hemami, Francisco Estrada, and Sabine
+  S{\"u}sstrunk.
+\newblock Frequency-tuned salient region detection.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, pp.\  1597--1604, 2009.
+
+\bibitem[Aggarwal et~al.(2001)Aggarwal, Hinneburg, and
+  Keim]{aggarwal2001surprising}
+Charu~C. Aggarwal, Alexander Hinneburg, and Daniel~A. Keim.
+\newblock On the surprising behavior of distance metrics in high dimensional
+  space.
+\newblock In \emph{International Conference on Database Theory (ICDT)}, volume
+  1973 of \emph{LNCS}, pp.\  420--434, 2001.
+
+\bibitem[Alexe et~al.(2012)Alexe, Deselaers, and Ferrari]{alexe2012measuring}
+Bogdan Alexe, Thomas Deselaers, and Vittorio Ferrari.
+\newblock Measuring the objectness of image windows.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 34\penalty0 (11):\penalty0 2189--2202, 2012.
+
+\bibitem[Arnab et~al.(2021)Arnab, Dehghani, Heigold, Sun, Lu{\v{c}}i{\'c}, and
+  Schmid]{arnab2021vivit}
+Anurag Arnab, Mostafa Dehghani, Georg Heigold, Chen Sun, Mario Lu{\v{c}}i{\'c},
+  and Cordelia Schmid.
+\newblock {ViViT}: A video vision transformer.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, pp.\  6836--6846, 2021.
+
+\bibitem[Beery et~al.(2018)Beery, Van~Horn, and Perona]{beery2018recognition}
+Sara Beery, Grant Van~Horn, and Pietro Perona.
+\newblock Recognition in terra incognita.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, pp.\
+  472--489, 2018.
+\newblock \doi{10.1007/978-3-030-01270-0_28}.
+
+\bibitem[Belhumeur et~al.(1997)Belhumeur, Hespanha, and
+  Kriegman]{belhumeur1997eigenfaces}
+Peter~N. Belhumeur, Jo{\~a}o~P. Hespanha, and David~J. Kriegman.
+\newblock Eigenfaces vs. fisherfaces: Recognition using class specific linear
+  projection.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 19\penalty0 (7):\penalty0 711--720, 1997.
+
+\bibitem[Bertalmio et~al.(2000)Bertalmio, Sapiro, Caselles, and
+  Ballester]{bertalmio2000image}
+Marcelo Bertalmio, Guillermo Sapiro, Vicent Caselles, and Coloma Ballester.
+\newblock Image inpainting.
+\newblock In \emph{Proceedings of the 27th Annual Conference on Computer
+  Graphics and Interactive Techniques (SIGGRAPH)}, pp.\  417--424, 2000.
+
+\bibitem[Beyer et~al.(1999)Beyer, Goldstein, Ramakrishnan, and
+  Shaft]{beyer1999nearest}
+Kevin Beyer, Jonathan Goldstein, Raghu Ramakrishnan, and Uri Shaft.
+\newblock When is ``nearest neighbor'' meaningful?
+\newblock In \emph{International Conference on Database Theory (ICDT)}, volume
+  1540 of \emph{LNCS}, pp.\  217--235, 1999.
+
+\bibitem[Biederman(1987)]{biederman1987recognition}
+Irving Biederman.
+\newblock Recognition-by-components: A theory of human image understanding.
+\newblock \emph{Psychological Review}, 94\penalty0 (2):\penalty0 115--147,
+  1987.
+\newblock \doi{10.1037/0033-295X.94.2.115}.
+
+\bibitem[Bijelic et~al.(2020)Bijelic, Gruber, Mannan, Kraus, Ritter, Dietmayer,
+  and Heide]{bijelic2020seeing}
+Mario Bijelic, Tobias Gruber, Fahim Mannan, Florian Kraus, Werner Ritter, Klaus
+  Dietmayer, and Felix Heide.
+\newblock Seeing through fog without seeing fog: Deep multimodal sensor fusion
+  in unseen adverse weather.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, 2020.
+
+\bibitem[Bojarski et~al.(2016)Bojarski, Del~Testa, Dworakowski, Firner, Flepp,
+  Goyal, Jackel, Monfort, Muller, Zhang, Zhang, Zhao, and
+  Zieba]{bojarski2016end}
+Mariusz Bojarski, Davide Del~Testa, Daniel Dworakowski, Bernhard Firner, Beat
+  Flepp, Prasoon Goyal, Lawrence~D. Jackel, Mathew Monfort, Urs Muller, Jiakai
+  Zhang, Xin Zhang, Jake Zhao, and Karol Zieba.
+\newblock End to end learning for self-driving cars.
+\newblock arXiv preprint arXiv:1604.07316, 2016.
+
+\bibitem[Buades et~al.(2005)Buades, Coll, and Morel]{buades2005non}
+Antoni Buades, Bartomeu Coll, and Jean-Michel Morel.
+\newblock A non-local algorithm for image denoising.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, volume~2, pp.\  60--65, 2005.
+
+\bibitem[Caesar et~al.(2018)Caesar, Uijlings, and Ferrari]{caesar2018coco}
+Holger Caesar, Jasper Uijlings, and Vittorio Ferrari.
+\newblock {COCO-Stuff}: Thing and stuff classes in context.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pp.\  1209--1218, 2018.
+
+\bibitem[Cai et~al.(2023)Cai, Li, Hu, Gan, and Han]{cai2023efficientvit}
+Han Cai, Junyan Li, Muyan Hu, Chuang Gan, and Song Han.
+\newblock {EfficientViT}: Lightweight multi-scale attention for high-resolution
+  dense prediction.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, pp.\  17302--17313, 2023.
+
+\bibitem[Canny(1986)]{canny1986computational}
+John Canny.
+\newblock A computational approach to edge detection.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, PAMI-8\penalty0 (6):\penalty0 679--698, 1986.
+
+\bibitem[Chen et~al.(2023)Chen, Zhang, and Hinton]{chen2023analog}
+Ting Chen, Ruixiang Zhang, and Geoffrey Hinton.
+\newblock Analog bits: Generating discrete data using diffusion models with
+  self-conditioning.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Cooley \& Tukey(1965)Cooley and Tukey]{cooley1965algorithm}
+James~W. Cooley and John~W. Tukey.
+\newblock An algorithm for the machine calculation of complex {F}ourier series.
+\newblock \emph{Mathematics of Computation}, 19\penalty0 (90):\penalty0
+  297--301, 1965.
+
+\bibitem[Criminisi et~al.(2004)Criminisi, P{\'e}rez, and
+  Toyama]{criminisi2004region}
+Antonio Criminisi, Patrick P{\'e}rez, and Kentaro Toyama.
+\newblock Region filling and object removal by exemplar-based image inpainting.
+\newblock \emph{IEEE Transactions on Image Processing}, 13\penalty0
+  (9):\penalty0 1200--1212, 2004.
+
+\bibitem[Curcio et~al.(1990)Curcio, Sloan, Kalina, and
+  Hendrickson]{curcio1990human}
+Christine~A. Curcio, Kenneth~R. Sloan, Robert~E. Kalina, and Anita~E.
+  Hendrickson.
+\newblock Human photoreceptor topography.
+\newblock \emph{Journal of Comparative Neurology}, 292\penalty0 (4):\penalty0
+  497--523, 1990.
+\newblock \doi{10.1002/cne.902920402}.
+
+\bibitem[Dabov et~al.(2007)Dabov, Foi, Katkovnik, and
+  Egiazarian]{dabov2007image}
+Kostadin Dabov, Alessandro Foi, Vladimir Katkovnik, and Karen Egiazarian.
+\newblock Image denoising by sparse 3-d transform-domain collaborative
+  filtering.
+\newblock \emph{IEEE Transactions on Image Processing}, 16\penalty0
+  (8):\penalty0 2080--2095, 2007.
+
+\bibitem[Deng et~al.(2009)Deng, Dong, Socher, Li, Li, and
+  Fei-Fei]{deng2009imagenet}
+Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li~Fei-Fei.
+\newblock {ImageNet}: A large-scale hierarchical image database.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pp.\  248--255, 2009.
+\newblock \doi{10.1109/CVPR.2009.5206848}.
+
+\bibitem[Dong et~al.(2016)Dong, Loy, He, and Tang]{dong2016image}
+Chao Dong, Chen~Change Loy, Kaiming He, and Xiaoou Tang.
+\newblock Image super-resolution using deep convolutional networks.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 38\penalty0 (2):\penalty0 295--307, 2016.
+
+\bibitem[Dosovitskiy et~al.(2020)Dosovitskiy, Beyer, Kolesnikov, Weissenborn,
+  Zhai, Unterthiner, Dehghani, Minderer, Heigold, Gelly, Uszkoreit, and
+  Houlsby]{dosovitskiy2020image}
+Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn,
+  Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg
+  Heigold, Sylvain Gelly, Jakob Uszkoreit, and Neil Houlsby.
+\newblock An image is worth 16x16 words: Transformers for image recognition at
+  scale.
+\newblock \emph{arXiv preprint arXiv:2010.11929}, 2020.
+
+\bibitem[Esteva et~al.(2017)Esteva, Kuprel, Novoa, Ko, Swetter, Blau, and
+  Thrun]{esteva2017dermatologist}
+Andre Esteva, Brett Kuprel, Roberto~A. Novoa, Justin Ko, Susan~M. Swetter,
+  Helen~M. Blau, and Sebastian Thrun.
+\newblock Dermatologist-level classification of skin cancer with deep neural
+  networks.
+\newblock \emph{Nature}, 542\penalty0 (7639):\penalty0 115--118, 2017.
+
+\bibitem[Feng et~al.(2021)Feng, Haase-Sch{\"u}tz, Rosenbaum, Hertlein,
+  Gl{\"a}ser, Timm, Wiesbeck, and Dietmayer]{feng2021deep}
+Di~Feng, Christian Haase-Sch{\"u}tz, Lars Rosenbaum, Heinz Hertlein, Claudius
+  Gl{\"a}ser, Fabian Timm, Werner Wiesbeck, and Klaus Dietmayer.
+\newblock Deep multi-modal object detection and semantic segmentation for
+  autonomous driving: Datasets, methods, and challenges.
+\newblock \emph{IEEE Transactions on Intelligent Transportation Systems},
+  22\penalty0 (3):\penalty0 1341--1360, 2021.
+\newblock \doi{10.1109/TITS.2020.2972974}.
+
+\bibitem[Gonzalez \& Woods(2018)Gonzalez and Woods]{gonzalez2018digital}
+Rafael~C. Gonzalez and Richard~E. Woods.
+\newblock \emph{Digital Image Processing}.
+\newblock Pearson, 4th edition, 2018.
+
+\bibitem[Goodfellow et~al.(2014)Goodfellow, Pouget-Abadie, Mirza, Xu,
+  Warde-Farley, Ozair, Courville, and Bengio]{goodfellow2014generative}
+Ian Goodfellow, Jean Pouget-Abadie, Mehdi Mirza, Bing Xu, David Warde-Farley,
+  Sherjil Ozair, Aaron Courville, and Yoshua Bengio.
+\newblock Generative adversarial nets.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~27, pp.\  2672--2680, 2014.
+
+\bibitem[Gu et~al.(2022)Gu, Lin, Kuo, and Cui]{gu2022openvocabulary}
+Xiuye Gu, Tsung-Yi Lin, Weicheng Kuo, and Yin Cui.
+\newblock Open-vocabulary object detection via vision and language knowledge
+  distillation.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2022.
+
+\bibitem[Gulshan et~al.(2016)Gulshan, Peng, Coram, Stumpe, Wu, Narayanaswamy,
+  et~al.]{gulshan2016development}
+Varun Gulshan, Lily Peng, Marc Coram, Martin~C. Stumpe, Derek Wu, Arunachalam
+  Narayanaswamy, et~al.
+\newblock Development and validation of a deep learning algorithm for detection
+  of diabetic retinopathy in retinal fundus photographs.
+\newblock \emph{JAMA}, 316\penalty0 (22):\penalty0 2402--2410, 2016.
+\newblock \doi{10.1001/jama.2016.17216}.
+
+\bibitem[Gupta et~al.(2019)Gupta, Doll{\'a}r, and Girshick]{gupta2019lvis}
+Agrim Gupta, Piotr Doll{\'a}r, and Ross Girshick.
+\newblock {LVIS}: A dataset for large vocabulary instance segmentation.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pp.\  5356--5364, 2019.
+
+\bibitem[Haralick et~al.(1973)Haralick, Shanmugam, and
+  Dinstein]{haralick1973textural}
+Robert~M. Haralick, K.~Shanmugam, and Its'hak Dinstein.
+\newblock Textural features for image classification.
+\newblock \emph{IEEE Transactions on Systems, Man, and Cybernetics},
+  SMC-3\penalty0 (6):\penalty0 610--621, 1973.
+
+\bibitem[He et~al.(2016)He, Zhang, Ren, and Sun]{he2016deep}
+Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.
+\newblock Deep residual learning for image recognition.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pp.\  770--778, 2016.
+\newblock \doi{10.1109/CVPR.2016.90}.
+
+\bibitem[Heitz \& Koller(2008)Heitz and Koller]{heitz2008learning}
+Geremy Heitz and Daphne Koller.
+\newblock Learning spatial context: Using stuff to find things.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, pp.\
+  30--43, 2008.
+\newblock \doi{10.1007/978-3-540-88682-2_4}.
+
+\bibitem[Hinton et~al.(2015)Hinton, Vinyals, and Dean]{hinton2015distilling}
+Geoffrey Hinton, Oriol Vinyals, and Jeff Dean.
+\newblock Distilling the knowledge in a neural network.
+\newblock arXiv preprint arXiv:1503.02531, 2015.
+
+\bibitem[Ho \& Salimans(2022)Ho and Salimans]{ho2022classifier}
+Jonathan Ho and Tim Salimans.
+\newblock Classifier-free diffusion guidance.
+\newblock NeurIPS 2021 Workshop on Deep Generative Models and Downstream
+  Applications; arXiv:2207.12598, 2022.
+
+\bibitem[Ho et~al.(2020)Ho, Jain, and Abbeel]{ho2020denoising}
+Jonathan Ho, Ajay Jain, and Pieter Abbeel.
+\newblock Denoising diffusion probabilistic models.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~33, pp.\  6840--6851, 2020.
+
+\bibitem[Hou \& Zhang(2007)Hou and Zhang]{hou2007saliency}
+Xiaodi Hou and Liqing Zhang.
+\newblock Saliency detection: A spectral residual approach.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, 2007.
+
+\bibitem[Huang et~al.(1997)Huang, Kumar, Mitra, Zhu, and Zabih]{huang1997image}
+Jing Huang, S.~Ravi Kumar, Mandar Mitra, Wei-Jing Zhu, and Ramin Zabih.
+\newblock Image indexing using color correlograms.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pp.\  762--768, 1997.
+\newblock \doi{10.1109/CVPR.1997.609412}.
+
+\bibitem[Isola et~al.(2017)Isola, Zhu, Zhou, and Efros]{isola2017image}
+Phillip Isola, Jun-Yan Zhu, Tinghui Zhou, and Alexei~A. Efros.
+\newblock Image-to-image translation with conditional adversarial networks.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pp.\  1125--1134, 2017.
+
+\bibitem[Itti et~al.(1998)Itti, Koch, and Niebur]{itti1998model}
+Laurent Itti, Christof Koch, and Ernst Niebur.
+\newblock A model of saliency-based visual attention for rapid scene analysis.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 20\penalty0 (11):\penalty0 1254--1259, 1998.
+
+\bibitem[{ITU-R}(2011)]{itu2011bt601}
+{ITU-R}.
+\newblock Recommendation {BT.601-7}: Studio encoding parameters of digital
+  television for standard 4:3 and wide-screen 16:9 aspect ratios.
+\newblock International Telecommunication Union, 2011.
+
+\bibitem[{ITU-R}(2015)]{itu2015bt709}
+{ITU-R}.
+\newblock Recommendation {BT.709-6}: Parameter values for the {HDTV} standards
+  for production and international programme exchange.
+\newblock International Telecommunication Union, 2015.
+
+\bibitem[Jain \& Vailaya(1996)Jain and Vailaya]{jain1996image}
+Anil~K. Jain and Aditya Vailaya.
+\newblock Image retrieval using color and shape.
+\newblock \emph{Pattern Recognition}, 29\penalty0 (8):\penalty0 1233--1244,
+  1996.
+\newblock \doi{10.1016/0031-3203(95)00160-3}.
+
+\bibitem[J{\'e}gou et~al.(2011)J{\'e}gou, Douze, and Schmid]{jegou2011product}
+Herv{\'e} J{\'e}gou, Matthieu Douze, and Cordelia Schmid.
+\newblock Product quantization for nearest neighbor search.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 33\penalty0 (1):\penalty0 117--128, 2011.
+\newblock \doi{10.1109/TPAMI.2010.57}.
+
+\bibitem[Johnson et~al.(2015)Johnson, Krishna, Stark, Li, Shamma, Bernstein,
+  and Fei-Fei]{johnson2015image}
+Justin Johnson, Ranjay Krishna, Michael Stark, Li-Jia Li, David~A. Shamma,
+  Michael~S. Bernstein, and Li~Fei-Fei.
+\newblock Image retrieval using scene graphs.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pp.\  3668--3678, 2015.
+\newblock \doi{10.1109/CVPR.2015.7298990}.
+
+\bibitem[Jolliffe(2002)]{jolliffe2002principal}
+Ian~T. Jolliffe.
+\newblock \emph{Principal Component Analysis}.
+\newblock Springer, 2nd edition, 2002.
+
+\bibitem[Jumper et~al.(2021)Jumper, Evans, Pritzel, Green, Figurnov,
+  Ronneberger, Tunyasuvunakool, Bates, {\v{Z}}{\'\i}dek, Potapenko,
+  et~al.]{week2_alphafold2021}
+John Jumper, Richard Evans, Alexander Pritzel, Tim Green, Michael Figurnov,
+  Olaf Ronneberger, Kathryn Tunyasuvunakool, Russ Bates, Augustin
+  {\v{Z}}{\'\i}dek, Anna Potapenko, et~al.
+\newblock Highly accurate protein structure prediction with {AlphaFold}.
+\newblock \emph{Nature}, 596\penalty0 (7873):\penalty0 583--589, 2021.
+\newblock \doi{10.1038/s41586-021-03819-2}.
+
+\bibitem[Kaplan et~al.(2020)Kaplan, McCandlish, et~al.]{kaplan2020scaling}
+Jared Kaplan, Sam McCandlish, et~al.
+\newblock Scaling laws for neural language models.
+\newblock arXiv preprint arXiv:2001.08361, 2020.
+
+\bibitem[Karras et~al.(2019)Karras, Laine, and Aila]{karras2019style}
+Tero Karras, Samuli Laine, and Timo Aila.
+\newblock A style-based generator architecture for generative adversarial
+  networks.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pp.\  4401--4410, 2019.
+
+\bibitem[Keys(1981)]{keys1981cubic}
+Robert~G. Keys.
+\newblock Cubic convolution interpolation for digital image processing.
+\newblock \emph{IEEE Transactions on Acoustics, Speech, and Signal Processing},
+  29\penalty0 (6):\penalty0 1153--1160, 1981.
+
+\bibitem[Kingma \& Welling(2014)Kingma and Welling]{kingma2014auto}
+Diederik~P. Kingma and Max Welling.
+\newblock Auto-encoding variational {Bayes}.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2014.
+
+\bibitem[Kirillov et~al.(2019)Kirillov, He, Girshick, Rother, and
+  Doll{\'a}r]{kirillov2019panoptic}
+Alexander Kirillov, Kaiming He, Ross Girshick, Carsten Rother, and Piotr
+  Doll{\'a}r.
+\newblock Panoptic segmentation.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, 2019.
+\newblock \doi{10.1109/CVPR.2019.00963}.
+
+\bibitem[Kirillov et~al.(2023)Kirillov, Mintun, Ravi, Mao, Rolland, Gustafson,
+  Xiao, Whitehead, Berg, Lo, Doll{\'a}r, and Girshick]{kirillov2023segment}
+Alexander Kirillov, Eric Mintun, Nikhila Ravi, Hanzi Mao, Chloe Rolland, Laura
+  Gustafson, Tete Xiao, Spencer Whitehead, Alexander~C. Berg, Wan-Yen Lo, Piotr
+  Doll{\'a}r, and Ross Girshick.
+\newblock Segment anything.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision
+  (ICCV)}, pp.\  4015--4026, 2023.
+
+\bibitem[Krizhevsky et~al.(2012)Krizhevsky, Sutskever, and
+  Hinton]{krizhevsky2012imagenet}
+Alex Krizhevsky, Ilya Sutskever, and Geoffrey~E. Hinton.
+\newblock {ImageNet} classification with deep convolutional neural networks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~25, pp.\  1097--1105, 2012.
+
+\bibitem[Lazebnik et~al.(2006)Lazebnik, Schmid, and Ponce]{lazebnik2006beyond}
+Svetlana Lazebnik, Cordelia Schmid, and Jean Ponce.
+\newblock Beyond bags of features: Spatial pyramid matching for recognizing
+  natural scene categories.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pp.\  2169--2178, 2006.
+\newblock \doi{10.1109/CVPR.2006.68}.
+
+\bibitem[Ledig et~al.(2017)Ledig, Theis, Husz{\'a}r, Caballero, Cunningham,
+  Acosta, Aitken, Tejani, Totz, Wang, and Shi]{ledig2017photo}
+Christian Ledig, Lucas Theis, Ferenc Husz{\'a}r, Jose Caballero, Andrew
+  Cunningham, Alejandro Acosta, Andrew Aitken, Alykhan Tejani, Johannes Totz,
+  Zehan Wang, and Wenzhe Shi.
+\newblock Photo-realistic single image super-resolution using a generative
+  adversarial network.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pp.\  4681--4690, 2017.
+
+\bibitem[Lee(1980)]{lee1980digital}
+Jong-Sen Lee.
+\newblock Digital image enhancement and noise filtering by use of local
+  statistics.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, PAMI-2\penalty0 (2):\penalty0 165--168, 1980.
+
+\bibitem[Legg \& Hutter(2007)Legg and Hutter]{legg2007collection}
+Shane Legg and Marcus Hutter.
+\newblock A collection of definitions of intelligence.
+\newblock In \emph{Advances in Artificial General Intelligence: Concepts,
+  Architectures and Algorithms (Proceedings of the AGI Workshop 2006)}, volume
+  157 of \emph{Frontiers in Artificial Intelligence and Applications}, pp.\
+  17--24. IOS Press, 2007.
+
+\bibitem[Li et~al.(2023)Li, Li, Savarese, and Hoi]{li2023blip2}
+Junnan Li, Dongxu Li, Silvio Savarese, and Steven Hoi.
+\newblock {BLIP-2}: Bootstrapping language-image pre-training with frozen image
+  encoders and large language models.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, volume
+  202 of \emph{PMLR}, pp.\  19730--19742, 2023.
+
+\bibitem[Li et~al.(2022)Li, Zhang, Zhang, Yang, Li, Zhong, Wang, Yuan, Zhang,
+  Hwang, Chang, and Gao]{li2022grounded}
+Liunian~Harold Li, Pengchuan Zhang, Haotian Zhang, Jianwei Yang, Chunyuan Li,
+  Yiwu Zhong, Lijuan Wang, Lu~Yuan, Lei Zhang, Jenq-Neng Hwang, Kai-Wei Chang,
+  and Jianfeng Gao.
+\newblock Grounded language-image pre-training.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pp.\  10965--10975, 2022.
+
+\bibitem[Li et~al.(2018)Li, Zhang, and Chen]{li2018csrnet}
+Yuhong Li, Xiaofan Zhang, and Deming Chen.
+\newblock {CSRNet}: Dilated convolutional neural networks for understanding the
+  highly congested scenes.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, pp.\  1091--1100, 2018.
+
+\bibitem[Lin et~al.(2014)Lin, Maire, Belongie, Hays, Perona, Ramanan,
+  Doll{\'a}r, and Zitnick]{lin2014microsoft}
+Tsung-Yi Lin, Michael Maire, Serge~J. Belongie, James Hays, Pietro Perona, Deva
+  Ramanan, Piotr Doll{\'a}r, and C.~Lawrence Zitnick.
+\newblock Microsoft {COCO}: Common objects in context.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, pp.\
+  740--755, 2014.
+\newblock \doi{10.1007/978-3-319-10602-1_48}.
+
+\bibitem[Liu et~al.(2023{\natexlab{a}})Liu, Li, Wu, and Lee]{liu2023visual}
+Haotian Liu, Chunyuan Li, Qingyang Wu, and Yong~Jae Lee.
+\newblock Visual instruction tuning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~36, pp.\  34892--34916, 2023{\natexlab{a}}.
+
+\bibitem[Liu et~al.(2023{\natexlab{b}})Liu, Peng, Zheng, Yang, Hu, and
+  Yuan]{liu2023efficientvit}
+Xinyu Liu, Houwen Peng, Ningxin Zheng, Yuqing Yang, Han Hu, and Yixuan Yuan.
+\newblock {EfficientViT}: Memory efficient vision transformer with cascaded
+  group attention.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pp.\  14420--14430, 2023{\natexlab{b}}.
+
+\bibitem[L{\"u}ddecke \& Ecker(2022)L{\"u}ddecke and Ecker]{lueddecke2022image}
+Timo L{\"u}ddecke and Alexander Ecker.
+\newblock Image segmentation using text and image prompts.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pp.\  7086--7096, 2022.
+
+\bibitem[Luo et~al.(2023)Luo, Li, Pan, Yao, Feng, Chao, and
+  Mei]{luo2023semantic}
+Jianjie Luo, Yehao Li, Yingwei Pan, Ting Yao, Jianlin Feng, Hongyang Chao, and
+  Tao Mei.
+\newblock Semantic-conditional diffusion networks for image captioning.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, 2023.
+
+\bibitem[{Lý Quốc Ngọc}(2022)]{xlav_ai4cv}
+{Lý Quốc Ngọc}.
+\newblock Ứng dụng trí tuệ nhân tạo trong khoa học dữ liệu
+  thị giác.
+\newblock Slide bài giảng, Bộ môn Thị giác máy tính và Điều
+  khiển học thông minh, Khoa Công nghệ Thông tin, Trường ĐH Khoa
+  học Tự nhiên, ĐHQG-HCM, 2022.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{a}})]{xlav_lec2}
+{Lý Quốc Ngọc}.
+\newblock Digital image \& video processing -- lecture 2: The basic concepts of
+  digital image and video.
+\newblock Slide bài giảng môn Xử lý Ảnh số và Video số, Khoa
+  Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM,
+  2026{\natexlab{a}}.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{b}})]{xlav_lec3}
+{Lý Quốc Ngọc}.
+\newblock Digital image \& video processing -- lecture 3: Image pre-processing
+  (3.1. color transformations).
+\newblock Slide bài giảng môn Xử lý Ảnh số và Video số, Khoa
+  Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM,
+  2026{\natexlab{b}}.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{c}})]{xlav_lec4}
+{Lý Quốc Ngọc}.
+\newblock Digital image \& video processing -- lecture 4: Image pre-processing
+  (geometric transformations).
+\newblock Slide bài giảng môn Xử lý Ảnh số và Video số, Khoa
+  Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM,
+  2026{\natexlab{c}}.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{d}})]{xlav_lec5}
+{Lý Quốc Ngọc}.
+\newblock Digital image \& video processing -- lecture 5: Image pre-processing
+  (image local pre-processing: Image smoothing).
+\newblock Slide bài giảng môn Xử lý Ảnh số và Video số, Khoa
+  Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM,
+  2026{\natexlab{d}}.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{e}})]{xlav_lec5b}
+{Lý Quốc Ngọc}.
+\newblock Xử lý ảnh số và video số -- tuần 5: Làm trơn ảnh
+  dựa trên miền không gian (phần bổ sung lecture 5).
+\newblock Slide bài giảng môn Xử lý Ảnh số và Video số, Khoa
+  Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM,
+  2026{\natexlab{e}}.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{f}})]{xlav_lec6}
+{Lý Quốc Ngọc}.
+\newblock Digital image \& video processing -- lecture 6: Image pre-processing
+  (image local pre-processing: Edge detection).
+\newblock Slide bài giảng môn Xử lý Ảnh số và Video số, Khoa
+  Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM,
+  2026{\natexlab{f}}.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{g}})]{xlav_lec7}
+{Lý Quốc Ngọc}.
+\newblock Digital image \& video processing -- lecture 7: Fourier transform.
+\newblock Slide bài giảng môn Xử lý Ảnh số và Video số, Khoa
+  Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM,
+  2026{\natexlab{g}}.
+
+\bibitem[{Lý Quốc Ngọc}(2026{\natexlab{h}})]{xlav_lec8}
+{Lý Quốc Ngọc}.
+\newblock Xử lý ảnh số và video số -- tuần 8: Phép biến đổi
+  karhunen--loève (principal component analysis).
+\newblock Bài giảng trên lớp (ghi bảng), Khoa Công nghệ Thông tin,
+  Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM, 2026{\natexlab{h}}.
+
+\bibitem[Manjunath et~al.(2001)Manjunath, Ohm, Vasudevan, and
+  Yamada]{manjunath2001color}
+B.~S. Manjunath, Jens-Rainer Ohm, Vinod~V. Vasudevan, and Akio Yamada.
+\newblock Color and texture descriptors.
+\newblock \emph{IEEE Transactions on Circuits and Systems for Video
+  Technology}, 11\penalty0 (6):\penalty0 703--715, 2001.
+\newblock \doi{10.1109/76.927424}.
+
+\bibitem[Marr \& Hildreth(1980)Marr and Hildreth]{marr1980theory}
+David Marr and Ellen Hildreth.
+\newblock Theory of edge detection.
+\newblock \emph{Proceedings of the Royal Society of London. Series B,
+  Biological Sciences}, 207\penalty0 (1167):\penalty0 187--217, 1980.
+
+\bibitem[McKinney et~al.(2020)McKinney, Sieniek, Godbole,
+  et~al.]{mckinney2020international}
+Scott~Mayer McKinney, Marcin Sieniek, Varun Godbole, et~al.
+\newblock International evaluation of an {AI} system for breast cancer
+  screening.
+\newblock \emph{Nature}, 577\penalty0 (7788):\penalty0 89--94, 2020.
+\newblock \doi{10.1038/s41586-019-1799-6}.
+
+\bibitem[Minderer et~al.(2022)Minderer, Gritsenko, Stone, Neumann, Weissenborn,
+  Dosovitskiy, Mahendran, Arnab, Dehghani, Shen, Wang, Zhai, Kipf, and
+  Houlsby]{minderer2022simple}
+Matthias Minderer, Alexey Gritsenko, Austin Stone, Maxim Neumann, Dirk
+  Weissenborn, Alexey Dosovitskiy, Aravindh Mahendran, Anurag Arnab, Mostafa
+  Dehghani, Zhuoran Shen, Xiao Wang, Xiaohua Zhai, Thomas Kipf, and Neil
+  Houlsby.
+\newblock Simple open-vocabulary object detection with vision transformers.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, 2022.
+
+\bibitem[Mont{\'u}far et~al.(2014)Mont{\'u}far, Pascanu, Cho, and
+  Bengio]{montufar2014number}
+Guido Mont{\'u}far, Razvan Pascanu, Kyunghyun Cho, and Yoshua Bengio.
+\newblock On the number of linear regions of deep neural networks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~27, pp.\  2924--2932, 2014.
+
+\bibitem[Nagao \& Matsuyama(1979)Nagao and Matsuyama]{nagao1979edge}
+Makoto Nagao and Takashi Matsuyama.
+\newblock Edge preserving smoothing.
+\newblock \emph{Computer Graphics and Image Processing}, 9\penalty0
+  (5):\penalty0 394--407, 1979.
+
+\bibitem[Oppenheim \& Lim(1981)Oppenheim and Lim]{oppenheim1981importance}
+Alan~V. Oppenheim and Jae~S. Lim.
+\newblock The importance of phase in signals.
+\newblock \emph{Proceedings of the IEEE}, 69\penalty0 (5):\penalty0 529--541,
+  1981.
+
+\bibitem[Pass et~al.(1996)Pass, Zabih, and Miller]{pass1996comparing}
+Greg Pass, Ramin Zabih, and Justin Miller.
+\newblock Comparing images using color coherence vectors.
+\newblock In \emph{ACM International Conference on Multimedia}, pp.\  65--73,
+  1996.
+
+\bibitem[Perona \& Malik(1990)Perona and Malik]{perona1990scale}
+Pietro Perona and Jitendra Malik.
+\newblock Scale-space and edge detection using anisotropic diffusion.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 12\penalty0 (7):\penalty0 629--639, 1990.
+
+\bibitem[Pizer et~al.(1987)Pizer, Amburn, Austin, Cromartie, Geselowitz, Greer,
+  ter Haar~Romeny, Zimmerman, and Zuiderveld]{pizer1987adaptive}
+Stephen~M. Pizer, E.~Philip Amburn, John~D. Austin, Robert Cromartie, Ari
+  Geselowitz, Trey Greer, Bart ter Haar~Romeny, John~B. Zimmerman, and Karel
+  Zuiderveld.
+\newblock Adaptive histogram equalization and its variations.
+\newblock \emph{Computer Vision, Graphics, and Image Processing}, 39\penalty0
+  (3):\penalty0 355--368, 1987.
+
+\bibitem[Pointer \& Attridge(1998)Pointer and Attridge]{pointer1998number}
+Michael~R. Pointer and Geoffrey~G. Attridge.
+\newblock The number of discernible colours.
+\newblock \emph{Color Research \& Application}, 23\penalty0 (1):\penalty0
+  52--54, 1998.
+
+\bibitem[Poynton(2012)]{poynton2012digital}
+Charles Poynton.
+\newblock \emph{Digital Video and {HD}: Algorithms and Interfaces}.
+\newblock Morgan Kaufmann, 2nd edition, 2012.
+
+\bibitem[Radford et~al.(2021)Radford, Kim, Hallacy, Ramesh, Goh, Agarwal,
+  Sastry, Askell, Mishkin, Clark, Krueger, and Sutskever]{radford2021learning}
+Alec Radford, Jong~Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh,
+  Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark,
+  Gretchen Krueger, and Ilya Sutskever.
+\newblock Learning transferable visual models from natural language
+  supervision.
+\newblock In \emph{International Conference on Machine Learning}, pp.\
+  8748--8763. PMLR, 2021.
+
+\bibitem[Rombach et~al.(2022)Rombach, Blattmann, Lorenz, Esser, and
+  Ommer]{rombach2022high}
+Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Bj{\"o}rn
+  Ommer.
+\newblock High-resolution image synthesis with latent diffusion models.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pp.\  10684--10695, 2022.
+
+\bibitem[Ronneberger et~al.(2015)Ronneberger, Fischer, and
+  Brox]{ronneberger2015unet}
+Olaf Ronneberger, Philipp Fischer, and Thomas Brox.
+\newblock {U-Net}: Convolutional networks for biomedical image segmentation.
+\newblock In \emph{Medical Image Computing and Computer-Assisted Intervention
+  (MICCAI)}, volume 9351 of \emph{LNCS}, pp.\  234--241, 2015.
+
+\bibitem[Rubner et~al.(2000)Rubner, Tomasi, and Guibas]{rubner2000earth}
+Yossi Rubner, Carlo Tomasi, and Leonidas~J. Guibas.
+\newblock The earth mover's distance as a metric for image retrieval.
+\newblock \emph{International Journal of Computer Vision}, 40\penalty0
+  (2):\penalty0 99--121, 2000.
+\newblock \doi{10.1023/A:1026543900054}.
+
+\bibitem[{SAE International}(2021)]{sae2021j3016}
+{SAE International}.
+\newblock Taxonomy and definitions for terms related to driving automation
+  systems for on-road motor vehicles.
+\newblock SAE Standard J3016\_202104, 2021.
+
+\bibitem[Samuel(1959)]{samuel1959some}
+Arthur~L. Samuel.
+\newblock Some studies in machine learning using the game of checkers.
+\newblock \emph{IBM Journal of Research and Development}, 3\penalty0
+  (3):\penalty0 210--229, 1959.
+\newblock \doi{10.1147/rd.33.0210}.
+
+\bibitem[Schwab(2016)]{schwab2016fourth}
+Klaus Schwab.
+\newblock \emph{The Fourth Industrial Revolution}.
+\newblock World Economic Forum, Geneva, 2016.
+
+\bibitem[Sharma et~al.(2005)Sharma, Wu, and Dalal]{sharma2005ciede2000}
+Gaurav Sharma, Wencheng Wu, and Edul~N. Dalal.
+\newblock The {CIEDE2000} color-difference formula: Implementation notes,
+  supplementary test data, and mathematical observations.
+\newblock \emph{Color Research \& Application}, 30\penalty0 (1):\penalty0
+  21--30, 2005.
+
+\bibitem[Shi et~al.(2016)Shi, Caballero, Husz{\'a}r, Totz, Aitken, Bishop,
+  Rueckert, and Wang]{shi2016real}
+Wenzhe Shi, Jose Caballero, Ferenc Husz{\'a}r, Johannes Totz, Andrew~P. Aitken,
+  Rob Bishop, Daniel Rueckert, and Zehan Wang.
+\newblock Real-time single image and video super-resolution using an efficient
+  sub-pixel convolutional neural network.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, pp.\  1874--1883, 2016.
+
+\bibitem[Shorten \& Khoshgoftaar(2019)Shorten and
+  Khoshgoftaar]{shorten2019survey}
+Connor Shorten and Taghi~M. Khoshgoftaar.
+\newblock A survey on image data augmentation for deep learning.
+\newblock \emph{Journal of Big Data}, 6\penalty0 (1):\penalty0 60, 2019.
+
+\bibitem[Simonyan \& Zisserman(2015)Simonyan and Zisserman]{simonyan2015very}
+Karen Simonyan and Andrew Zisserman.
+\newblock Very deep convolutional networks for large-scale image recognition.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2015.
+
+\bibitem[Sirovich \& Kirby(1987)Sirovich and Kirby]{sirovich1987low}
+Lawrence Sirovich and Michael Kirby.
+\newblock Low-dimensional procedure for the characterization of human faces.
+\newblock \emph{Journal of the Optical Society of America A}, 4\penalty0
+  (3):\penalty0 519--524, 1987.
+
+\bibitem[Smeulders et~al.(2000)Smeulders, Worring, Santini, Gupta, and
+  Jain]{smeulders2000content}
+Arnold W.~M. Smeulders, Marcel Worring, Simone Santini, Amarnath Gupta, and
+  Ramesh Jain.
+\newblock Content-based image retrieval at the end of the early years.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 22\penalty0 (12):\penalty0 1349--1380, 2000.
+\newblock \doi{10.1109/34.895972}.
+
+\bibitem[Smith(1978)]{smith1978color}
+Alvy~Ray Smith.
+\newblock Color gamut transform pairs.
+\newblock \emph{ACM SIGGRAPH Computer Graphics}, 12\penalty0 (3):\penalty0
+  12--19, 1978.
+
+\bibitem[Smith \& Chang(1996)Smith and Chang]{smith1996visualseek}
+John~R. Smith and Shih-Fu Chang.
+\newblock {VisualSEEk}: A fully automated content-based image query system.
+\newblock In \emph{ACM International Conference on Multimedia}, pp.\  87--98,
+  1996.
+
+\bibitem[Song et~al.(2021)Song, Meng, and Ermon]{song2021denoising}
+Jiaming Song, Chenlin Meng, and Stefano Ermon.
+\newblock Denoising diffusion implicit models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2021.
+
+\bibitem[Sternberg(1998)]{sternberg1998balance}
+Robert~J. Sternberg.
+\newblock A balance theory of wisdom.
+\newblock \emph{Review of General Psychology}, 2\penalty0 (4):\penalty0
+  347--365, 1998.
+
+\bibitem[Swain \& Ballard(1991)Swain and Ballard]{swain1991color}
+Michael~J. Swain and Dana~H. Ballard.
+\newblock Color indexing.
+\newblock \emph{International Journal of Computer Vision}, 7\penalty0
+  (1):\penalty0 11--32, 1991.
+\newblock \doi{10.1007/BF00130487}.
+
+\bibitem[Tamura et~al.(1978)Tamura, Mori, and Yamawaki]{tamura1978textural}
+Hideyuki Tamura, Shunji Mori, and Takashi Yamawaki.
+\newblock Textural features corresponding to visual perception.
+\newblock \emph{IEEE Transactions on Systems, Man, and Cybernetics}, 8\penalty0
+  (6):\penalty0 460--473, 1978.
+
+\bibitem[Tan \& Le(2019)Tan and Le]{tan2019efficientnet}
+Mingxing Tan and Quoc Le.
+\newblock {EfficientNet}: Rethinking model scaling for convolutional neural
+  networks.
+\newblock In \emph{International Conference on Machine Learning (ICML)},
+  volume~97 of \emph{PMLR}, pp.\  6105--6114, 2019.
+
+\bibitem[Telea(2004)]{telea2004image}
+Alexandru Telea.
+\newblock An image inpainting technique based on the fast marching method.
+\newblock \emph{Journal of Graphics Tools}, 9\penalty0 (1):\penalty0 23--34,
+  2004.
+
+\bibitem[Telgarsky(2016)]{telgarsky2016benefits}
+Matus Telgarsky.
+\newblock Benefits of depth in neural networks.
+\newblock In \emph{Conference on Learning Theory (COLT)}, volume~49 of
+  \emph{PMLR}, pp.\  1517--1539, 2016.
+
+\bibitem[Tomasi \& Manduchi(1998)Tomasi and Manduchi]{tomasi1998bilateral}
+Carlo Tomasi and Roberto Manduchi.
+\newblock Bilateral filtering for gray and color images.
+\newblock In \emph{IEEE International Conference on Computer Vision (ICCV)},
+  pp.\  839--846, 1998.
+
+\bibitem[Turk \& Pentland(1991)Turk and Pentland]{turk1991eigenfaces}
+Matthew Turk and Alex Pentland.
+\newblock Eigenfaces for recognition.
+\newblock \emph{Journal of Cognitive Neuroscience}, 3\penalty0 (1):\penalty0
+  71--86, 1991.
+
+\bibitem[Vaswani et~al.(2017)Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez,
+  Kaiser, and Polosukhin]{vaswani2017attention}
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones,
+  Aidan~N. Gomez, {\L}ukasz Kaiser, and Illia Polosukhin.
+\newblock Attention is all you need.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~30, 2017.
+
+\bibitem[Wang et~al.(1981)Wang, Vagnucci, and Li]{wang1981gradient}
+David C.~C. Wang, Anthony~H. Vagnucci, and C.~C. Li.
+\newblock Gradient inverse weighted smoothing scheme and the evaluation of its
+  performance.
+\newblock \emph{Computer Graphics and Image Processing}, 15\penalty0
+  (2):\penalty0 167--181, 1981.
+
+\bibitem[Wang et~al.(2018)Wang, Yu, Wu, Gu, Liu, Dong, Qiao, and
+  Loy]{wang2018esrgan}
+Xintao Wang, Ke~Yu, Shixiang Wu, Jinjin Gu, Yihao Liu, Chao Dong, Yu~Qiao, and
+  Chen~Change Loy.
+\newblock {ESRGAN}: Enhanced super-resolution generative adversarial networks.
+\newblock In \emph{Proceedings of the European Conference on Computer Vision
+  Workshops (ECCVW)}, 2018.
+
+\bibitem[Wang et~al.(2021)Wang, Xie, Dong, and Shan]{wang2021realesrgan}
+Xintao Wang, Liangbin Xie, Chao Dong, and Ying Shan.
+\newblock {Real-ESRGAN}: Training real-world blind super-resolution with pure
+  synthetic data.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on
+  Computer Vision Workshops (ICCVW)}, pp.\  1905--1914, 2021.
+
+\bibitem[Wang et~al.(2004)Wang, Bovik, Sheikh, and Simoncelli]{wang2004image}
+Zhou Wang, Alan~C. Bovik, Hamid~R. Sheikh, and Eero~P. Simoncelli.
+\newblock Image quality assessment: From error visibility to structural
+  similarity.
+\newblock \emph{IEEE Transactions on Image Processing}, 13\penalty0
+  (4):\penalty0 600--612, 2004.
+
+\bibitem[Woo et~al.(2018)Woo, Park, Lee, and Kweon]{woo2018cbam}
+Sanghyun Woo, Jongchan Park, Joon-Young Lee, and In~So Kweon.
+\newblock {CBAM}: Convolutional block attention module.
+\newblock In \emph{Proceedings of the European Conference on Computer Vision
+  (ECCV)}, pp.\  3--19, 2018.
+
+\bibitem[Yun et~al.(2019)Yun, Han, Oh, Chun, Choe, and Yoo]{yun2019cutmix}
+Sangdoo Yun, Dongyoon Han, Seong~Joon Oh, Sanghyuk Chun, Junsuk Choe, and
+  Youngjoon Yoo.
+\newblock Cutmix: Regularization strategy to train strong classifiers with
+  localizable features.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision
+  (ICCV)}, pp.\  6023--6032, 2019.
+
+\bibitem[Zeiler \& Fergus(2014)Zeiler and Fergus]{zeiler2014visualizing}
+Matthew~D. Zeiler and Rob Fergus.
+\newblock Visualizing and understanding convolutional networks.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, pp.\
+  818--833, 2014.
+\newblock \doi{10.1007/978-3-319-10590-1_53}.
+
+\bibitem[Zhang \& Lu(2004)Zhang and Lu]{zhang2004review}
+Dengsheng Zhang and Guojun Lu.
+\newblock Review of shape representation and description techniques.
+\newblock \emph{Pattern Recognition}, 37\penalty0 (1):\penalty0 1--19, 2004.
+\newblock \doi{10.1016/j.patcog.2003.07.008}.
+
+\bibitem[Zhang et~al.(2018)Zhang, Cisse, Dauphin, and
+  Lopez-Paz]{zhang2018mixup}
+Hongyi Zhang, Moustapha Cisse, Yann~N. Dauphin, and David Lopez-Paz.
+\newblock mixup: Beyond empirical risk minimization.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2018.
+
+\bibitem[Zhang et~al.(2017)Zhang, Zuo, Chen, Meng, and Zhang]{zhang2017beyond}
+Kai Zhang, Wangmeng Zuo, Yunjin Chen, Deyu Meng, and Lei Zhang.
+\newblock Beyond a {G}aussian denoiser: Residual learning of deep {CNN} for
+  image denoising.
+\newblock \emph{IEEE Transactions on Image Processing}, 26\penalty0
+  (7):\penalty0 3142--3155, 2017.
+
+\bibitem[Zhong et~al.(2022)Zhong, Yang, Zhang, Li, Codella, Li, Zhou, Dai,
+  Yuan, Li, and Gao]{zhong2022regionclip}
+Yiwu Zhong, Jianwei Yang, Pengchuan Zhang, Chunyuan Li, Noel Codella,
+  Liunian~Harold Li, Luowei Zhou, Xiyang Dai, Lu~Yuan, Yin Li, and Jianfeng
+  Gao.
+\newblock {RegionCLIP}: Region-based language-image pretraining.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pp.\  16793--16803, 2022.
+
+\bibitem[Zhou et~al.(2022{\natexlab{a}})Zhou, Loy, and Dai]{zhou2022extract}
+Chong Zhou, Chen~Change Loy, and Bo~Dai.
+\newblock Extract free dense labels from {CLIP}.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, volume 13688
+  of \emph{LNCS}, pp.\  696--712, 2022{\natexlab{a}}.
+
+\bibitem[Zhou et~al.(2022{\natexlab{b}})Zhou, Yang, Loy, and
+  Liu]{zhou2022learning}
+Kaiyang Zhou, Jingkang Yang, Chen~Change Loy, and Ziwei Liu.
+\newblock Learning to prompt for vision-language models.
+\newblock \emph{International Journal of Computer Vision}, 130\penalty0
+  (9):\penalty0 2337--2348, 2022{\natexlab{b}}.
+
+\bibitem[Zhu et~al.(2017)Zhu, Park, Isola, and Efros]{zhu2017unpaired}
+Jun-Yan Zhu, Taesung Park, Phillip Isola, and Alexei~A. Efros.
+\newblock Unpaired image-to-image translation using cycle-consistent
+  adversarial networks.
+\newblock In \emph{IEEE International Conference on Computer Vision (ICCV)},
+  pp.\  2223--2232, 2017.
+
+\bibitem[Zuiderveld(1994)]{zuiderveld1994contrast}
+Karel Zuiderveld.
+\newblock Contrast limited adaptive histogram equalization.
+\newblock In Paul~S. Heckbert (ed.), \emph{Graphics Gems IV}, pp.\  474--485.
+  Academic Press, 1994.
+
+\end{thebibliography}

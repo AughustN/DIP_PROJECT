@@ -1,0 +1,177 @@
+\section{Tuần 10: Seminar đồ án -- Bản đồ nổi bật, Inpainting, Cơ chế chú ý, EfficientViT, ViViT và Siêu phân giải ảnh}
+\label{sec:week10}
+
+% =====================================================================
+\subsection{Khái niệm và công thức tính bản đồ nổi bật (saliency map)}
+\label{subsec:w10_saliency}
+
+\textit{Câu hỏi: Nêu khái niệm bản đồ nổi bật và công thức tính bản đồ nổi bật.}
+
+\textbf{Khái niệm.} Bản đồ nổi bật của ảnh $I$ là một ảnh xám $S$ cùng kích thước, $S(x, y) \in [0, 1]$, cho biết mức độ điểm $(x, y)$ thu hút sự chú ý thị giác. Một điểm nổi bật khi nó \emph{khác biệt} với vùng xung quanh về độ sáng, màu, hướng biên, kết cấu hoặc ngữ nghĩa. Có hai bài toán dùng bản đồ nổi bật: dự đoán điểm mắt người nhìn vào (fixation prediction), và phát hiện đối tượng nổi bật (salient object detection), tức là tô sáng toàn bộ đối tượng chính. Đồ án 1.2 thuộc bài toán thứ hai: ngưỡng hóa $S$ để được vùng quan tâm (ROI), ví dụ với ngưỡng thích nghi $T = \frac{2}{WH}\sum_{x, y} S(x, y)$~\citep{achanta2009frequency}.
+
+\textbf{Công thức 1 -- mô hình Itti--Koch--Niebur (truyền thống, mô phỏng thị giác).}~\citep{itti1998model}
+\begin{enumerate}
+    \item Tách ảnh thành các kênh đặc trưng: độ sáng $I = (r + g + b)/3$; hai kênh màu đối lập $RG = R - G$, $BY = B - Y$; bốn kênh hướng $O(\theta)$ bằng lọc Gabor, $\theta \in \{0^\circ, 45^\circ, 90^\circ, 135^\circ\}$. Mỗi kênh dựng một tháp Gauss 9 mức $\sigma = 0, \ldots, 8$.
+    \item Phép trung tâm -- xung quanh (center--surround) giữa mức mịn $c \in \{2, 3, 4\}$ và mức thô $s = c + \delta$, $\delta \in \{3, 4\}$ ($\ominus$: nội suy mức thô lên mức mịn rồi trừ từng điểm):
+    \begin{gather}
+    \mathcal{I}(c, s) = |I(c) \ominus I(s)|, \qquad
+    \mathcal{O}(c, s, \theta) = |O(c, \theta) \ominus O(s, \theta)|, \\
+    \mathcal{RG}(c, s) = |(R(c) - G(c)) \ominus (G(s) - R(s))|,
+    \end{gather}
+    ($\mathcal{BY}$ tương tự), tổng cộng $6 + 12 + 24 = 42$ bản đồ đặc trưng. Phép trừ này cho giá trị lớn tại nơi khác biệt với xung quanh.
+    \item Chuẩn hóa $\mathcal{N}(\cdot)$: đưa bản đồ về $[0, M]$, tính trung bình $\bar m$ của các cực đại địa phương khác, rồi nhân bản đồ với $(M - \bar m)^2$. Bản đồ có một đỉnh nổi trội được khuếch đại; bản đồ có nhiều đỉnh ngang nhau bị nén xuống.
+    \item Cộng gộp qua các mức ($\oplus$) thành ba bản đồ nổi trội $\bar{\mathcal I}, \bar{\mathcal C}, \bar{\mathcal O}$, rồi
+    \begin{equation}
+    S = \tfrac{1}{3}\big(\mathcal{N}(\bar{\mathcal I}) + \mathcal{N}(\bar{\mathcal C}) + \mathcal{N}(\bar{\mathcal O})\big).
+    \end{equation}
+\end{enumerate}
+
+\textbf{Công thức 2 -- frequency-tuned (truyền thống, cho phát hiện đối tượng).}~\citep{achanta2009frequency} Chuyển ảnh sang không gian màu Lab, làm trơn bằng một bộ lọc Gauss nhỏ được $I_{\omega hc}$, và lấy vector Lab trung bình của cả ảnh $I_\mu$:
+\begin{equation}
+S(x, y) = \big\| I_\mu - I_{\omega hc}(x, y) \big\|_2 .
+\end{equation}
+Điểm có màu càng xa màu trung bình của ảnh thì càng nổi bật. Bản đồ có cùng độ phân giải với ảnh và biên đối tượng rõ, nên phù hợp để tách ROI.
+
+\textbf{Công thức 3 -- spectral residual (truyền thống, miền tần số).}~\citep{hou2007saliency} Với $A(f)$, $P(f)$ là biên độ và pha của biến đổi Fourier của ảnh, $L(f) = \log A(f)$, $h_n$ là bộ lọc trung bình $n \times n$ và $g$ là bộ lọc Gauss:
+\begin{equation}
+R(f) = L(f) - h_n * L(f), \qquad S(x, y) = g * \big|\mathcal{F}^{-1}\big[\exp\big(R(f) + iP(f)\big)\big]\big|^2 .
+\end{equation}
+Phần phổ log ``trơn'' $h_n * L$ là phần chung của mọi ảnh tự nhiên; phần dư $R(f)$ là phần bất thường, tương ứng với vùng nổi bật.
+
+\textbf{Công thức 4 -- học sâu.} Một mạng (thường là bộ mã hóa -- giải mã) dự đoán $S = \sigma(f_\theta(I))$, huấn luyện trên ảnh có mặt nạ đối tượng nổi bật $G \in \{0, 1\}$ bằng hàm mất mát entropy chéo nhị phân
+\begin{equation}
+\mathcal{L} = -\frac{1}{WH}\sum_{x, y}\big[G\log S + (1 - G)\log(1 - S)\big].
+\end{equation}
+Khác với ba công thức trên chỉ dựa trên độ tương phản cấp thấp, mạng học được yếu tố ngữ nghĩa (mặt người, chữ, vật thể thường được chú ý), nên tách đúng đối tượng ngay cả khi nó không khác nền nhiều về màu.
+
+% =====================================================================
+\subsection{Kỹ thuật inpainting truyền thống và học sâu}
+\label{subsec:w10_inpainting}
+
+\textit{Câu hỏi: Trình bày kỹ thuật inpainting theo phương pháp truyền thống và theo học sâu; chọn một kỹ thuật và trình bày sâu.}
+
+\textbf{Bài toán.} Cho ảnh $I$ và mặt nạ vùng hỏng $\Omega$ (vết ố, chỗ rách); vùng còn tốt là $\Phi = I \setminus \Omega$. Cần điền giá trị cho $\Omega$ sao cho vùng điền liền mạch với $\Phi$ về cấu trúc (đường nét đi tiếp) và kết cấu (vân giấy, nhiễu hạt).
+
+\textbf{Tổng quan.}
+\begin{itemize}
+    \item \emph{Truyền thống, dựa trên khuếch tán}: lan thông tin từ biên vào trong theo phương trình đạo hàm riêng~\citep{bertalmio2000image} hoặc theo thứ tự hành quân nhanh (fast marching)~\citep{telea2004image}. Tốt cho vết xước mảnh; vùng lớn bị mờ vì khuếch tán không tạo được kết cấu.
+    \item \emph{Truyền thống, dựa trên mẫu (exemplar)}: chép các mảnh ảnh từ $\Phi$ vào $\Omega$~\citep{criminisi2004region}. Giữ được kết cấu và cấu trúc thẳng, nhưng chỉ dùng được nội dung đã có trong ảnh.
+    \item \emph{Học sâu}: mạng tích chập hoặc GAN học cách điền từ nhiều ảnh; mô hình khuếch tán như Stable Diffusion inpainting~\citep{rombach2022high} sinh được nội dung mới, có ngữ nghĩa, cho vùng hỏng lớn.
+\end{itemize}
+
+Nhóm em chọn trình bày sâu \textbf{phương pháp dựa trên mẫu của Criminisi} (đại diện truyền thống) và \textbf{Stable Diffusion inpainting} (đại diện học sâu, đúng hướng đồ án 1.4).
+
+\textbf{Criminisi et al. (2004).} Thuật toán lặp trên biên $\delta\Omega$ của vùng hỏng; mỗi điểm biên $p$ có mảnh $\Psi_p$ (ví dụ $9 \times 9$) tâm $p$.
+\begin{enumerate}
+    \item \emph{Độ ưu tiên} của mỗi điểm biên là $P(p) = C(p)\,D(p)$, trong đó
+    \begin{equation}
+    C(p) = \frac{\sum_{q \in \Psi_p \cap \Phi} C(q)}{|\Psi_p|}, \qquad D(p) = \frac{|\nabla I_p^{\perp} \cdot \mathbf{n}_p|}{\alpha}.
+    \end{equation}
+    $C(p)$ là \emph{độ tin cậy}: tỉ lệ điểm đã biết trong mảnh (khởi tạo $C = 1$ trên $\Phi$, $C = 0$ trên $\Omega$). $D(p)$ là \emph{số hạng dữ liệu}: $\nabla I_p^{\perp}$ là hướng đường đồng mức (hướng của biên ảnh) tại $p$, $\mathbf{n}_p$ là pháp tuyến của biên vùng hỏng, $\alpha = 255$. $D$ lớn khi một đường nét mạnh đâm thẳng vào vùng hỏng, nên các đường nét được kéo dài vào trước.
+    \item Chọn $\hat p = \arg\max_{p \in \delta\Omega} P(p)$. Tìm trong $\Phi$ mảnh giống nhất $\Psi_{\hat q} = \arg\min_{\Psi_q \subset \Phi} d(\Psi_{\hat p}, \Psi_q)$, với $d$ là tổng bình phương sai khác (SSD) chỉ tính trên các điểm đã biết của $\Psi_{\hat p}$.
+    \item Chép các điểm tương ứng của $\Psi_{\hat q}$ vào phần chưa biết của $\Psi_{\hat p}$; gán $C(q) = C(\hat p)$ cho các điểm vừa điền; cập nhật biên và lặp tới khi $\Omega$ rỗng.
+\end{enumerate}
+Với tài liệu cũ, nền giấy có kết cấu lặp nên phương pháp này điền vết ố, chỗ rách nhỏ khá tự nhiên. Hạn chế: không tạo được nét chữ bị mất nếu nét đó không có ở chỗ khác, và tìm kiếm mảnh toàn ảnh tốn thời gian.
+
+\textbf{Stable Diffusion inpainting.} Mô hình khuếch tán tiềm ẩn~\citep{rombach2022high} làm việc trong không gian tiềm ẩn của một bộ tự mã hóa: bộ mã hóa $\mathcal E$ nén ảnh $512 \times 512 \times 3$ thành $z = \mathcal E(x)$ kích thước $64 \times 64 \times 4$, bộ giải mã $\mathcal D$ dựng lại ảnh.
+\begin{enumerate}
+    \item \emph{Quá trình thuận} thêm nhiễu Gauss dần dần: $z_t = \sqrt{\bar\alpha_t}\,z_0 + \sqrt{1 - \bar\alpha_t}\,\boldsymbol\epsilon$, $\boldsymbol\epsilon \sim \mathcal N(\mathbf 0, \mathbf I)$, $t = 1, \ldots, T$~\citep{ho2020denoising}.
+    \item \emph{Mạng khử nhiễu} U-Net $\boldsymbol\epsilon_\theta$ của bản inpainting nhận 9 kênh đầu vào: 4 kênh $z_t$, 4 kênh $\mathcal E(x \odot (1 - m))$ của ảnh đã xóa vùng hỏng, và 1 kênh mặt nạ $m$ thu nhỏ về $64 \times 64$; câu mô tả $c$ (nếu có) đi vào qua cross-attention. Huấn luyện với mặt nạ ngẫu nhiên:
+    \begin{equation}
+    \mathcal L = \mathbb E_{z_0, \boldsymbol\epsilon, t, m}\Big[\big\|\boldsymbol\epsilon - \boldsymbol\epsilon_\theta\big(z_t, t, c, \mathcal E(x \odot (1 - m)), m\big)\big\|_2^2\Big].
+    \end{equation}
+    \item \emph{Suy luận}: bắt đầu từ nhiễu $z_T$, khử nhiễu dần (ví dụ 50 bước DDIM) có điều kiện là phần ảnh còn tốt và mặt nạ, rồi giải mã $\hat x = \mathcal D(z_0)$. Cuối cùng ghép $x \odot (1 - m) + \hat x \odot m$ để phần còn tốt giữ nguyên từng điểm ảnh.
+\end{enumerate}
+Mô hình tạo được nội dung hợp ngữ nghĩa cho vùng lớn (mảng giấy rách, hình minh họa bị mất) mà phương pháp chép mảnh không làm được. Với tài liệu, điểm cần lưu ý là mô hình có thể ``bịa'' ra chữ không có thật; vì vậy nên dùng nó cho nền và hình, còn vùng có chữ thì giới hạn mặt nạ nhỏ hoặc dùng phương pháp truyền thống.
+
+% =====================================================================
+\subsection{Nội dung của vector embedding xuất ra từ CNN + CBAM và từ self-attention}
+\label{subsec:w10_cbam_sa}
+
+\textit{Câu hỏi: Vector đặc trưng (embedding) xuất ra từ mạng CNN có gắn CBAM chứa thông tin gì? Trả lời tương tự cho vector đặc trưng xuất ra từ cơ chế self-attention.}
+
+\textbf{CNN + CBAM.} Gọi $\mathbf F \in \mathbb R^{C \times H \times W}$ là bản đồ đặc trưng của một tầng tích chập. Mỗi kênh $\mathbf F_k$ là phản hồi của một bộ lọc học được (một ``bộ dò'' mẫu: cạnh, góc, kết cấu ở tầng nông; bộ phận vật thể ở tầng sâu) tại từng vị trí. CBAM~\citep{woo2018cbam} nhân $\mathbf F$ với hai mặt nạ nối tiếp:
+\begin{align}
+\mathbf M_c(\mathbf F) &= \sigma\big(\mathrm{MLP}(\mathrm{AvgPool}(\mathbf F)) + \mathrm{MLP}(\mathrm{MaxPool}(\mathbf F))\big) \in \mathbb R^{C \times 1 \times 1}, & \mathbf F' &= \mathbf M_c(\mathbf F) \otimes \mathbf F, \\
+\mathbf M_s(\mathbf F') &= \sigma\big(f^{7 \times 7}([\mathrm{AvgPool}_c(\mathbf F'); \mathrm{MaxPool}_c(\mathbf F')])\big) \in \mathbb R^{1 \times H \times W}, & \mathbf F'' &= \mathbf M_s(\mathbf F') \otimes \mathbf F'.
+\end{align}
+$\mathbf M_c$ trả lời câu hỏi ``đặc trưng \emph{nào} quan trọng'' (một trọng số cho mỗi kênh), $\mathbf M_s$ trả lời ``\emph{ở đâu} quan trọng'' (một trọng số cho mỗi vị trí). Sau tầng cuối, gộp trung bình toàn cục cho vector embedding $\mathbf e \in \mathbb R^C$ với thành phần
+\begin{equation}
+e_k = \frac{1}{HW}\sum_{i, j} M_s(i, j)\; M_c(k)\; F_k(i, j).
+\end{equation}
+Vậy \textbf{thành phần thứ $k$ của embedding là mức độ xuất hiện của mẫu thứ $k$ trong ảnh, đã được nhân trọng số theo độ quan trọng của chính mẫu đó và lấy trung bình chủ yếu trên các vùng quan trọng}. Embedding là một ``túi đặc trưng'' có trọng số: cho biết ảnh có những gì và mạnh đến đâu, nhưng vị trí cụ thể gần như mất sau khi gộp toàn cục (chỉ còn gián tiếp qua mặt nạ $\mathbf M_s$). Mọi tương tác giữa các vị trí ở xa nhau chỉ có được qua trường tiếp nhận của các tầng tích chập chồng lên nhau.
+
+\textbf{Self-attention.} Ảnh được chia thành $N$ mảnh, mỗi mảnh thành một token $\mathbf x_i \in \mathbb R^d$ (cộng vector vị trí), kèm một token \texttt{[CLS]}~\citep{dosovitskiy2020image}. Mỗi tầng tính $\mathbf q_i = \mathbf W_Q\mathbf x_i$, $\mathbf k_j = \mathbf W_K\mathbf x_j$, $\mathbf v_j = \mathbf W_V\mathbf x_j$ và~\citep{vaswani2017attention}
+\begin{equation}
+\mathbf z_i = \sum_{j=1}^{N} a_{ij}\,\mathbf v_j, \qquad a_{ij} = \frac{\exp(\mathbf q_i^T\mathbf k_j / \sqrt d)}{\sum_{l}\exp(\mathbf q_i^T\mathbf k_l / \sqrt d)}.
+\end{equation}
+Vậy \textbf{embedding của token $i$ là tổng có trọng số nội dung của \emph{mọi} mảnh trong ảnh, trọng số $a_{ij}$ là mức liên quan giữa mảnh $i$ và mảnh $j$}. Mỗi token chứa nội dung của mảnh mình (qua kết nối tắt), ngữ cảnh toàn ảnh và vị trí của nó (qua vector vị trí). Nhiều đầu chú ý (multi-head) cho nhiều kiểu quan hệ khác nhau cùng lúc. Embedding \texttt{[CLS]} ở tầng cuối là bản tóm tắt cả ảnh, gom từ các mảnh mà nó chú ý nhiều nhất, và được đưa vào lớp phân loại.
+
+\textbf{So sánh.} Trọng số của CBAM tính từ thống kê gộp (một số cho mỗi kênh, một số cho mỗi vị trí) và chỉ \emph{chọn lọc} đặc trưng đã có. Trọng số của self-attention tính từ \emph{từng cặp} token và \emph{trộn} nội dung giữa các vị trí, nên embedding chứa quan hệ giữa các vùng xa nhau ngay từ tầng đầu, đổi lại chi phí $O(N^2)$ (xem mục~\ref{subsec:w10_efficientvit}).
+
+% =====================================================================
+\subsection{Vì sao EfficientViT giảm được độ phức tạp tính toán của ViT}
+\label{subsec:w10_efficientvit}
+
+\textit{Câu hỏi: Giải thích vì sao EfficientViT giảm được độ phức tạp tính toán so với ViT.}
+
+Có hai công trình cùng tên EfficientViT. Đồ án 1.9 dùng EfficientViT cho phân đoạn ảnh, tức bản ``multi-scale linear attention'' của~\citet{cai2023efficientvit}; phần trả lời dưới đây theo bản này.
+
+\textbf{Nguồn gốc chi phí trong ViT.} Với $N$ token, chiều $d$, self-attention softmax phải tính ma trận $\mathbf Q\mathbf K^T \in \mathbb R^{N \times N}$ rồi nhân với $\mathbf V$: chi phí $O(N^2 d)$ phép tính và $O(N^2)$ bộ nhớ. Phân đoạn cần ảnh độ phân giải cao, nên $N$ rất lớn: ảnh $1024 \times 1024$ chia mảnh $16 \times 16$ đã có $N = 4096$ token, ma trận chú ý có khoảng $1{,}7 \times 10^7$ phần tử cho mỗi đầu, mỗi tầng.
+
+\textbf{Ý tưởng 1: chú ý tuyến tính với ReLU.} EfficientViT thay hàm tương tự $\exp(\mathbf q_i^T\mathbf k_j)$ bằng $\mathrm{ReLU}(\mathbf q_i)^T\mathrm{ReLU}(\mathbf k_j)$. Khi hàm tương tự tách được thành tích của hai phần như vậy, dùng tính kết hợp của phép nhân ma trận:
+\begin{equation}
+\mathbf z_i = \frac{\sum_j \mathrm{ReLU}(\mathbf q_i)^T\mathrm{ReLU}(\mathbf k_j)\,\mathbf v_j^T}{\sum_j \mathrm{ReLU}(\mathbf q_i)^T\mathrm{ReLU}(\mathbf k_j)}
+= \frac{\mathrm{ReLU}(\mathbf q_i)^T\Big(\sum_j \mathrm{ReLU}(\mathbf k_j)\,\mathbf v_j^T\Big)}{\mathrm{ReLU}(\mathbf q_i)^T\Big(\sum_j \mathrm{ReLU}(\mathbf k_j)\Big)}.
+\end{equation}
+Hai tổng trong ngoặc (một ma trận $d \times d$ và một vector $d$) không phụ thuộc $i$, chỉ tính \emph{một lần} cho mọi token. Chi phí giảm từ $O(N^2 d)$ xuống $O(N d^2)$, tức tuyến tính theo số token; không còn ma trận $N \times N$. Với $N = 4096$ và $d = 32$ mỗi đầu, số phép nhân giảm khoảng $N/d = 128$ lần. ReLU cũng rẻ và chạy tốt trên phần cứng hơn softmax (không cần tính hàm mũ).
+
+\textbf{Ý tưởng 2: bù phần yếu bằng tích chập nhỏ (multi-scale).} Chú ý tuyến tính tập trung kém hơn softmax, nhất là với chi tiết cục bộ. EfficientViT dùng tích chập theo chiều sâu (depthwise) kích thước nhỏ để gộp các token lân cận của $\mathbf Q, \mathbf K, \mathbf V$ thành token đa tỉ lệ, và thêm tích chập depthwise vào khối FFN. Tích chập depthwise chi phí $O(N d k^2)$, cũng tuyến tính theo $N$.
+
+Kết quả là mô hình có trường tiếp nhận toàn cục (nhờ chú ý tuyến tính) và chi tiết cục bộ (nhờ tích chập) với chi phí tăng tuyến tính theo kích thước ảnh, nên chạy được phân đoạn độ phân giải cao trên thiết bị yếu. Bản EfficientViT còn lại~\citep{liu2023efficientvit} giảm chi phí theo hướng khác: mỗi đầu chú ý chỉ nhận một phần kênh (cascaded group attention) và giảm số tầng chú ý, giữ softmax nên vẫn là $O(N^2)$.
+
+% =====================================================================
+\subsection{Nội dung của vector embedding trong ViViT}
+\label{subsec:w10_vivit}
+
+\textit{Câu hỏi: Vector embedding trong ViViT chứa thông tin gì?}
+
+ViViT~\citep{arnab2021vivit} đưa ViT sang video $\mathbf V \in \mathbb R^{T \times H \times W \times 3}$. Ở đầu vào, embedding được tạo bằng \textbf{tubelet embedding}: chia video thành các khối không chồng lấn kích thước $t \times h \times w$ (ví dụ $2 \times 16 \times 16$), mỗi khối được chiếu tuyến tính thành một token:
+\begin{equation}
+\mathbf z^0 = [\mathbf z_{\text{cls}},\ \mathbf E\mathbf x_1,\ \ldots,\ \mathbf E\mathbf x_N] + \mathbf p, \qquad N = \Big\lfloor\frac{T}{t}\Big\rfloor \Big\lfloor\frac{H}{h}\Big\rfloor \Big\lfloor\frac{W}{w}\Big\rfloor .
+\end{equation}
+Mỗi token ở đầu vào chứa:
+\begin{itemize}
+    \item \emph{Hình dạng, màu, kết cấu} của một mảnh $h \times w$ (như ViT);
+    \item \emph{Chuyển động ngắn hạn} trong $t$ khung liên tiếp, vì phép chiếu $\mathbf E$ nhìn cùng lúc $t$ khung, nên học được sự thay đổi của mảnh theo thời gian (tương tự một bộ lọc tích chập 3D). Cách lấy mẫu khung đều (uniform frame sampling, $t = 1$) thì không có thông tin này ở đầu vào;
+    \item \emph{Vị trí không -- thời gian} $(x, y, \tau)$ qua vector vị trí $\mathbf p$ học được.
+\end{itemize}
+Ví dụ 32 khung $224 \times 224$ với tubelet $2 \times 16 \times 16$ cho $N = 16 \times 14 \times 14 = 3136$ token. Sau các tầng self-attention, mỗi token chứa thêm ngữ cảnh từ các mảnh khác ở mọi khung hình (ai đang làm gì, ở đâu, trước hay sau). Trong biến thể \emph{factorised encoder}, một bộ mã hóa không gian cho mỗi chỉ số thời gian một embedding tóm tắt đoạn khung đó, rồi bộ mã hóa thời gian trộn các embedding này theo trục thời gian. Embedding \texttt{[CLS]} cuối cùng là \textbf{biểu diễn của cả đoạn video: diễn biến của các tư thế và vật thể theo thời gian}, được đưa vào lớp phân loại hành động (đồ án 1.10).
+
+% =====================================================================
+\subsection{Siêu phân giải ảnh: phương pháp và vì sao tăng được cả độ phân giải lẫn chất lượng}
+\label{subsec:w10_sr}
+
+\textit{Câu hỏi: Trình bày phương pháp siêu phân giải ảnh (super-resolution) và giải thích vì sao nó tăng được cả độ phân giải lẫn chất lượng ảnh.}
+
+\textbf{Mô hình bài toán.} Ảnh độ phân giải thấp (LR) $\mathbf y$ được xem là ảnh độ phân giải cao (HR) $\mathbf x$ bị làm mờ, giảm mẫu và thêm nhiễu:
+\begin{equation}
+\mathbf y = (\mathbf x * \mathbf k)\!\downarrow_s + \,\mathbf n .
+\end{equation}
+Siêu phân giải tìm $\hat{\mathbf x}$ từ $\mathbf y$. Bài toán \emph{đặt không chỉnh}: vô số ảnh HR cho cùng một ảnh LR, vì các thành phần tần số cao hơn tần số Nyquist của ảnh LR đã mất khi giảm mẫu.
+
+\textbf{Các phương pháp.}
+\begin{itemize}
+    \item \emph{Nội suy} (song tuyến tính, bicubic~\citep{keys1981cubic}): chỉ tăng số điểm ảnh, không thêm thông tin mới.
+    \item \emph{Học ánh xạ LR $\to$ HR bằng CNN}: SRCNN~\citep{dong2016image} phóng ảnh bằng bicubic rồi qua 3 tầng tích chập (trích mảnh $9 \times 9$, ánh xạ phi tuyến $1 \times 1$, dựng lại $5 \times 5$), huấn luyện bằng MSE. Các mạng sau làm việc trực tiếp trên ảnh LR và phóng to ở cuối bằng tích chập sub-pixel~\citep{shi2016real}: tạo $s^2C$ kênh rồi sắp lại thành ảnh lớn gấp $s$ lần.
+    \item \emph{Học sinh ảnh (GAN, khuếch tán)}: SRGAN~\citep{ledig2017photo}, ESRGAN~\citep{wang2018esrgan} thêm mất mát cảm nhận và mất mát đối kháng; Real-ESRGAN~\citep{wang2021realesrgan} huấn luyện với chuỗi suy giảm thực tế (mờ, nhiễu, nén JPEG, lặp nhiều lần).
+\end{itemize}
+
+\textbf{Vì sao tăng được độ phân giải.} Nội suy chỉ ước lượng điểm mới từ các điểm lân cận, tương đương một bộ lọc thông thấp: ảnh lớn hơn nhưng không có chi tiết mới nên mờ. Phương pháp học được \emph{tri thức tiên nghiệm} về ảnh tự nhiên từ hàng triệu cặp (LR, HR): một cạnh mờ trong ảnh LR ứng với một cạnh sắc, một vùng loang ứng với vân tóc hay vân vải. Nhờ tiên nghiệm này, mạng \emph{ước lượng lại các tần số cao} đã mất, nhất quán với ảnh LR, nên thực sự tăng lượng chi tiết chứ không chỉ tăng số điểm ảnh.
+
+\textbf{Vì sao tăng được chất lượng.} Khi huấn luyện, ảnh LR được tạo từ HR bằng mô hình suy giảm có cả mờ, nhiễu và nén, nên mạng học cách đảo ngược đồng thời các suy giảm đó: ảnh ra vừa lớn hơn vừa ít nhiễu, ít khối nén, ít mờ. Hàm mất mát quyết định kiểu chất lượng:
+\begin{itemize}
+    \item Mất mát MSE cho ước lượng trung bình $\mathbb E[\mathbf x \mid \mathbf y]$ của các ảnh HR khả dĩ: PSNR, SSIM~\citep{wang2004image} cao nhưng kết cấu hơi mờ.
+    \item Mất mát cảm nhận và đối kháng (GAN) hoặc mô hình khuếch tán chọn \emph{một} ảnh HR khả dĩ, cho kết cấu sắc nét, nhìn tự nhiên hơn, dù PSNR có thể thấp hơn.
+\end{itemize}
+Lưu ý: chi tiết sinh ra là ``hợp lý'' chứ không chắc ``đúng sự thật''. Với ảnh dùng làm bằng chứng hoặc ảnh y tế, cần cân nhắc vì mạng có thể tạo chi tiết không có trong cảnh thật.

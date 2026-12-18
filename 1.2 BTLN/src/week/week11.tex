@@ -1,0 +1,142 @@
+\section{Tuần 11: Sinh ảnh từ câu mô tả, sinh câu mô tả từ ảnh và phân lớp ảnh bằng CLIP}
+\label{sec:week11}
+
+% =====================================================================
+\subsection{Sinh ảnh từ câu mô tả bằng mô hình khuếch tán: giai đoạn học và giai đoạn suy diễn}
+\label{subsec:w11_t2i}
+
+\textit{Câu hỏi: Trình bày phương pháp sinh ảnh dựa vào câu mô tả theo mô hình khuếch tán ở giai đoạn học và giai đoạn suy diễn.}
+
+Phần trả lời theo mô hình khuếch tán tiềm ẩn (Latent Diffusion Model, LDM)~\citep{rombach2022high}, là kiến trúc của Stable Diffusion.
+
+\textbf{Ba thành phần.}
+\begin{itemize}
+    \item \emph{Bộ tự mã hóa} $(\mathcal E, \mathcal D)$: nén ảnh $x \in \mathbb R^{512 \times 512 \times 3}$ thành $z = \mathcal E(x) \in \mathbb R^{64 \times 64 \times 4}$ (hệ số giảm $f = 8$), và $\mathcal D(z) \approx x$. Khuếch tán chạy trên $z$ có số phần tử ít hơn ảnh khoảng $48$ lần nên rẻ hơn nhiều so với chạy trên điểm ảnh. Bộ này được huấn luyện trước và đóng băng.
+    \item \emph{Bộ mã hóa văn bản} $\tau$: Stable Diffusion v1 dùng bộ mã hóa văn bản CLIP ViT-L/14 đã đóng băng~\citep{radford2021learning}, biến câu $y$ thành chuỗi $c = \tau(y) \in \mathbb R^{77 \times 768}$, mỗi token một vector. Vì CLIP được học để khớp ảnh với câu (mục~\ref{subsec:w11_clip}), các vector này mang ngữ nghĩa thị giác của từng từ.
+    \item \emph{Mạng khử nhiễu} U-Net $\boldsymbol\epsilon_\theta(z_t, t, c)$: dự đoán nhiễu có trong $z_t$. Bước $t$ đi vào qua một vector nhúng thời gian; câu mô tả đi vào qua \textbf{cross-attention} đặt trong các khối của U-Net:
+    \begin{equation}
+    Q = W_Q\,\varphi(z_t), \quad K = W_K\,c, \quad V = W_V\,c, \qquad \mathrm{Attn}(Q, K, V) = \mathrm{softmax}\Big(\frac{QK^T}{\sqrt d}\Big)V,
+    \end{equation}
+    với $\varphi(z_t)$ là đặc trưng trung gian của U-Net, mỗi hàng ứng với một vị trí không gian. Mỗi vị trí trên ảnh tiềm ẩn đặt câu hỏi (query) ``từ nào trong câu liên quan đến mình'' và lấy về thông tin của các từ đó (value). Ma trận $QK^T$ có kích thước $(\text{số vị trí}) \times 77$: nó là bản đồ cho biết từ nào điều khiển vùng nào của ảnh. Đây là chỗ ảnh và văn bản được trộn với nhau.
+\end{itemize}
+
+\textbf{Giai đoạn học.} Dữ liệu là các cặp (ảnh, câu mô tả) $(x, y)$; Stable Diffusion v1 học trên các tập con của LAION. Chỉ U-Net được cập nhật.
+\begin{enumerate}
+    \item Mã hóa: $z_0 = \mathcal E(x)$, $c = \tau(y)$. Với xác suất $10\%$, thay $y$ bằng chuỗi rỗng, $c_\varnothing = \tau(\text{``''})$, để cùng một mạng học cả dự đoán có điều kiện lẫn không điều kiện (dùng cho classifier-free guidance ở suy diễn)~\citep{ho2022classifier}.
+    \item Chọn ngẫu nhiên bước $t \sim \mathcal U\{1, \ldots, T\}$ ($T = 1000$) và nhiễu $\boldsymbol\epsilon \sim \mathcal N(\mathbf 0, \mathbf I)$, tạo mẫu nhiễu bằng quá trình thuận dạng đóng~\citep{ho2020denoising}:
+    \begin{equation}
+    z_t = \sqrt{\bar\alpha_t}\,z_0 + \sqrt{1 - \bar\alpha_t}\,\boldsymbol\epsilon, \qquad \bar\alpha_t = \prod_{s=1}^{t}(1 - \beta_s),
+    \end{equation}
+    với $\beta_s$ là lịch nhiễu tăng dần; $t$ càng lớn thì $z_t$ càng gần nhiễu thuần.
+    \item Cực tiểu hóa sai số dự đoán nhiễu:
+    \begin{equation}
+    \mathcal L = \mathbb E_{z_0, c, t, \boldsymbol\epsilon}\Big[\big\|\boldsymbol\epsilon - \boldsymbol\epsilon_\theta(z_t, t, c)\big\|_2^2\Big].
+    \end{equation}
+\end{enumerate}
+Mạng học cách, với mỗi mức nhiễu, chỉ ra phần nào của $z_t$ là nhiễu \emph{khi biết câu mô tả}. Dự đoán nhiễu tương đương ước lượng hướng $\nabla_{z_t}\log p(z_t \mid c)$ (nhân hệ số $-\sqrt{1 - \bar\alpha_t}$), tức hướng đi về phía các ảnh hợp với câu $c$.
+
+\textbf{Giai đoạn suy diễn.}
+\begin{enumerate}
+    \item Mã hóa câu cần sinh: $c = \tau(y)$ và $c_\varnothing = \tau(\text{``''})$ (hoặc câu phủ định, negative prompt).
+    \item Lấy $z_T \sim \mathcal N(\mathbf 0, \mathbf I)$ kích thước $64 \times 64 \times 4$; hạt giống ngẫu nhiên quyết định $z_T$, nên cùng câu nhưng khác hạt giống cho ảnh khác.
+    \item Lặp trên một dãy con các bước $t$ từ lớn đến nhỏ (ví dụ 50 bước DDIM~\citep{song2021denoising} thay vì 1000 bước):
+    \begin{align}
+    \hat{\boldsymbol\epsilon} &= \boldsymbol\epsilon_\theta(z_t, t, c_\varnothing) + w\,\big(\boldsymbol\epsilon_\theta(z_t, t, c) - \boldsymbol\epsilon_\theta(z_t, t, c_\varnothing)\big), \label{eq:w11_cfg}\\
+    \hat z_0 &= \frac{z_t - \sqrt{1 - \bar\alpha_t}\,\hat{\boldsymbol\epsilon}}{\sqrt{\bar\alpha_t}}, \qquad
+    z_{t'} = \sqrt{\bar\alpha_{t'}}\,\hat z_0 + \sqrt{1 - \bar\alpha_{t'}}\,\hat{\boldsymbol\epsilon},
+    \end{align}
+    với $t' < t$ là bước kế tiếp. Mỗi bước ước lượng ảnh sạch $\hat z_0$ rồi thêm lại một lượng nhiễu nhỏ hơn; ảnh hình thành dần từ bố cục thô đến chi tiết.
+    \item Giải mã $\hat x = \mathcal D(z_0)$.
+\end{enumerate}
+Phương trình~(\ref{eq:w11_cfg}) là \textbf{classifier-free guidance}~\citep{ho2022classifier}: hiệu $\boldsymbol\epsilon_\theta(\cdot, c) - \boldsymbol\epsilon_\theta(\cdot, c_\varnothing)$ là hướng mà câu mô tả kéo ảnh về; $w > 1$ (thường $w \approx 7{,}5$) khuếch đại hướng đó, nên ảnh bám sát câu hơn nhưng kém đa dạng hơn. Mỗi bước gọi U-Net hai lần (có và không có điều kiện).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{Giai đoạn học} & \textbf{Giai đoạn suy diễn} \\
+\midrule
+Đầu vào & Cặp (ảnh, câu) & Chỉ câu mô tả \\
+Điểm xuất phát & Ảnh thật $z_0$, thêm nhiễu một bước tới $z_t$ & Nhiễu thuần $z_T$ \\
+Câu mô tả & Bị bỏ $10\%$ để học cả $c$ lẫn $c_\varnothing$ & Dùng cả $c$ và $c_\varnothing$ cho guidance \\
+Số lần gọi U-Net & 1 lần cho mỗi mẫu, $t$ ngẫu nhiên & 2 lần $\times$ số bước (ví dụ 50) \\
+Mục tiêu & Dự đoán đúng nhiễu đã thêm & Khử nhiễu dần, giải mã bằng $\mathcal D$ \\
+\bottomrule
+\end{tabular}
+\caption{So sánh hai giai đoạn của mô hình khuếch tán sinh ảnh từ câu mô tả.}
+\label{tab:w11_t2i}
+\end{table}
+
+% =====================================================================
+\subsection{Sinh câu mô tả từ ảnh: hướng khuếch tán và hướng mô hình ngôn ngữ thị giác, đa phương thức}
+\label{subsec:w11_i2t}
+
+\textit{Câu hỏi: Trình bày các phương pháp sinh câu mô tả từ ảnh theo hướng mô hình khuếch tán và theo hướng mô hình ngôn ngữ thị giác (BLIP-2) hoặc mô hình ngôn ngữ lớn đa phương thức (LLaVA). Trọng tâm là cách kết hợp dữ liệu ảnh và văn bản.}
+
+Nhóm em trình bày sâu hướng mô hình ngôn ngữ thị giác và đa phương thức (BLIP-2, LLaVA), sau đó trình bày ngắn hướng khuếch tán để so sánh cách kết hợp hai loại dữ liệu.
+
+\textbf{Khung chung của BLIP-2 và LLaVA.} Cả hai gồm ba khối: bộ mã hóa ảnh đã huấn luyện trước, một \emph{bộ nối} biến đặc trưng ảnh thành các vector cùng không gian với embedding từ của mô hình ngôn ngữ lớn (LLM), và LLM sinh câu theo kiểu tự hồi quy:
+\begin{equation}
+p(w_1, \ldots, w_L \mid I) = \prod_{l=1}^{L} p_{\text{LLM}}\big(w_l \mid H_v,\ w_{<l}\big),
+\end{equation}
+trong đó $H_v$ là dãy ``token thị giác'' do bộ nối tạo ra, được đặt \emph{trước} các token văn bản. Ảnh và văn bản được trộn bên trong self-attention của LLM: mỗi từ đang sinh chú ý tới các token thị giác giống như chú ý tới các từ đứng trước nó. Hai mô hình khác nhau ở bộ nối.
+
+\textbf{BLIP-2~\citep{li2023blip2}.}
+\begin{itemize}
+    \item \emph{Bộ mã hóa ảnh} đóng băng: ViT-g/14 của EVA-CLIP (hoặc CLIP ViT-L/14), bỏ tầng cuối, lấy đầu ra tầng kế cuối: một dãy đặc trưng mảnh ảnh.
+    \item \emph{Q-Former} (188 triệu tham số, khởi tạo từ BERT-base) có \textbf{32 vector truy vấn học được}, mỗi vector 768 chiều. Các truy vấn đi qua các tầng self-attention (dùng chung với nhánh văn bản), và cứ cách một tầng có một tầng cross-attention trong đó truy vấn là query, đặc trưng ảnh là key/value. Đầu ra $Z \in \mathbb R^{32 \times 768}$ có kích thước cố định, không phụ thuộc số mảnh ảnh: Q-Former là một \emph{nút thắt thông tin}, chỉ giữ phần thông tin ảnh có ích cho văn bản.
+    \item \emph{Giai đoạn 1 -- học biểu diễn ảnh -- văn bản} (bộ mã hóa ảnh đóng băng). Ba hàm mục tiêu dùng chung Q-Former, khác nhau ở mặt nạ self-attention giữa truy vấn và token văn bản:
+    \begin{itemize}
+        \item ITC (đối sánh tương phản): truy vấn và văn bản không nhìn thấy nhau; độ tương đồng ảnh -- câu là giá trị lớn nhất trong 32 độ tương đồng giữa từng truy vấn đầu ra và token \texttt{[CLS]} của câu. Mục tiêu này căn hai không gian lại với nhau.
+        \item ITG (sinh câu có điều kiện ảnh): mặt nạ nhân quả đa phương thức: truy vấn nhìn nhau nhưng không nhìn văn bản; mỗi token văn bản nhìn mọi truy vấn và các token đứng trước. Vì văn bản không đọc trực tiếp được ảnh, mọi thông tin cần để sinh câu buộc phải đi qua 32 truy vấn; đây là mục tiêu ép truy vấn chứa nội dung mô tả được của ảnh.
+        \item ITM (khớp ảnh -- câu): mặt nạ hai chiều, truy vấn và văn bản nhìn nhau; bộ phân loại nhị phân trên từng truy vấn đầu ra cho biết cặp có khớp không, dùng mẫu âm khó. Mục tiêu này học sự tương ứng chi tiết.
+    \end{itemize}
+    \item \emph{Giai đoạn 2 -- học sinh văn bản} (LLM đóng băng). Một tầng kết nối đầy đủ chiếu $Z$ sang số chiều embedding của LLM, cho $H_v \in \mathbb R^{32 \times d_{\text{LLM}}}$, đặt trước embedding văn bản như một ``câu nhắc mềm'' (soft visual prompt). Với LLM chỉ có bộ giải mã (OPT), hàm mất mát là mô hình hóa ngôn ngữ; với LLM mã hóa -- giải mã (FlanT5), dùng prefix LM: $H_v$ và phần đầu câu vào bộ mã hóa, phần sau là đích của bộ giải mã.
+    \item \emph{Sinh chú thích}: tinh chỉnh trên COCO với câu nhắc ``a photo of'', cập nhật Q-Former và bộ mã hóa ảnh, giữ LLM đóng băng. Khi suy diễn, LLM nhận $[H_v;\ \text{``a photo of''}]$ rồi sinh từng từ tiếp theo.
+\end{itemize}
+
+\textbf{LLaVA~\citep{liu2023visual}.}
+\begin{itemize}
+    \item \emph{Bộ mã hóa ảnh} CLIP ViT-L/14, lấy lưới đặc trưng $Z_v$ của tầng trước tầng Transformer cuối (ảnh $224 \times 224$ cho $16 \times 16 = 256$ vector).
+    \item \emph{Bộ nối} chỉ là một ma trận chiếu tuyến tính: $H_v = W Z_v$, giữ \emph{toàn bộ} 256 token, mỗi token ứng với một mảnh ảnh.
+    \item \emph{LLM} Vicuna nhận chuỗi hội thoại: lời hệ thống, ``Human:'' $[H_v$; câu lệnh$]$, ``Assistant:'' câu trả lời. Hàm mất mát là log-likelihood tự hồi quy, chỉ tính trên các token câu trả lời.
+    \item \emph{Huấn luyện hai giai đoạn}: (1) căn đặc trưng trên 595 nghìn cặp ảnh -- chú thích lọc từ CC3M, câu lệnh là yêu cầu ``mô tả ngắn ảnh'', câu trả lời là chú thích gốc; chỉ học $W$. (2) Tinh chỉnh đầu -- cuối trên 158 nghìn mẫu hội thoại theo chỉ dẫn; cập nhật $W$ và LLM, bộ mã hóa ảnh vẫn đóng băng. Sinh chú thích chỉ là một trường hợp riêng: câu lệnh ``Describe this image.''.
+\end{itemize}
+
+\textbf{So sánh cách kết hợp.} BLIP-2 kết hợp \emph{hai lần}: lần đầu trong Q-Former (cross-attention truy vấn -- ảnh, được định hướng bởi văn bản qua ITC/ITG/ITM) để nén ảnh còn 32 token, lần hai trong self-attention của LLM đóng băng. LLaVA kết hợp \emph{một lần} trong LLM: bộ nối tuyến tính chỉ đổi hệ tọa độ, còn LLM được tinh chỉnh để tự học cách đọc 256 token thị giác. BLIP-2 rẻ hơn khi huấn luyện và khi suy diễn (ít token); LLaVA giữ nhiều chi tiết không gian hơn và theo chỉ dẫn tốt hơn nhờ tinh chỉnh LLM.
+
+\textbf{Hướng khuếch tán.} Câu là dữ liệu rời rạc nên phải đưa về không gian liên tục trước khi khuếch tán. Bit Diffusion~\citep{chen2023analog} mã hóa chỉ số mỗi từ trong từ điển kích thước $W$ thành $n = \lceil\log_2 W\rceil$ bit và coi các bit là số thực (``analog bits''); một câu $N_s$ từ thành tensor $x_0 \in \mathbb R^{n \times N_s}$. Quá trình thuận, hàm mất mát và quá trình ngược giống mục~\ref{subsec:w11_t2i}; cuối cùng lượng tử hóa bit để ra từ. SCD-Net~\citep{luo2023semantic} dùng khung này cho chú thích ảnh:
+\begin{itemize}
+    \item \emph{Kết hợp ảnh}: bộ mã hóa Transformer xử lý đặc trưng các vùng đối tượng (từ Faster R-CNN); bộ giải mã câu có self-attention \emph{hai chiều, không mặt nạ} giữa mọi vị trí từ và cross-attention tới token thị giác. Mọi từ được khử nhiễu \emph{song song} qua nhiều bước, không sinh lần lượt từ trái sang phải.
+    \item \emph{Kết hợp tiên nghiệm ngữ nghĩa}: một mô hình truy vấn chéo phương thức tìm câu liên quan nhất trong tập huấn luyện; các từ của câu này được nối với trạng thái câu nhiễu và đi qua một Transformer ngữ nghĩa trước khi vào bộ giải mã, giúp không sót đối tượng quan trọng.
+    \item Nhiều Diffusion Transformer xếp tầng, tầng sau nhận thêm câu dự đoán của tầng trước; huấn luyện self-critical có hướng dẫn bởi một Transformer tự hồi quy để giảm lặp từ.
+\end{itemize}
+Hướng khuếch tán sinh song song và sửa lại cả câu ở mỗi bước, nhưng vẫn phải chạy nhiều bước và dễ lặp hoặc sót từ; hướng LLM tự hồi quy hiện cho câu tự nhiên hơn và tận dụng được tri thức ngôn ngữ của LLM.
+
+% =====================================================================
+\subsection{Phương pháp phân lớp ảnh dựa trên CLIP}
+\label{subsec:w11_clip}
+
+\textit{Câu hỏi: Trình bày phương pháp phân lớp ảnh dựa vào CLIP.}
+
+\textbf{Huấn luyện CLIP.}~\citep{radford2021learning} Hai bộ mã hóa: ảnh $f_I$ (ResNet hoặc ViT) và văn bản $f_T$ (Transformer), mỗi bộ có một phép chiếu tuyến tính vào không gian chung, rồi chuẩn hóa L2: $\mathbf u_i = f_I(x_i)/\|f_I(x_i)\|$, $\mathbf v_j = f_T(y_j)/\|f_T(y_j)\|$. Với một lô $N$ cặp (ảnh, câu), đặt $s_{ij} = \mathbf u_i^T\mathbf v_j / \tau$ ($\tau$ là nhiệt độ học được) và cực tiểu entropy chéo đối xứng:
+\begin{equation}
+\mathcal L = -\frac{1}{2N}\sum_{i=1}^{N}\left[\log\frac{e^{s_{ii}}}{\sum_{j} e^{s_{ij}}} + \log\frac{e^{s_{ii}}}{\sum_{j} e^{s_{ji}}}\right].
+\end{equation}
+Cặp đúng (trên đường chéo) được kéo lại gần, $N^2 - N$ cặp sai bị đẩy xa. CLIP học trên 400 triệu cặp ảnh -- văn bản từ Internet, nên không gian chung chứa rất nhiều khái niệm có tên gọi.
+
+\textbf{Phân lớp zero-shot.} Với $K$ lớp có tên $\{\text{name}_k\}$:
+\begin{enumerate}
+    \item Ghép tên lớp vào câu mẫu, ví dụ ``A photo of a \{name\}.'', rồi mã hóa: $\mathbf w_k = f_T(\text{``A photo of a name}_k\text{.''})$, chuẩn hóa. Có thể lấy trung bình embedding của nhiều câu mẫu (prompt ensembling) rồi chuẩn hóa lại.
+    \item Mã hóa ảnh cần phân lớp: $\mathbf u = f_I(x)/\|f_I(x)\|$.
+    \item Tính xác suất và chọn lớp:
+    \begin{equation}
+    p(y = k \mid x) = \frac{\exp(\mathbf u^T\mathbf w_k / \tau)}{\sum_{j=1}^{K}\exp(\mathbf u^T\mathbf w_j / \tau)}, \qquad \hat y = \arg\max_k\ \mathbf u^T\mathbf w_k .
+    \end{equation}
+\end{enumerate}
+Bản chất: ma trận $[\mathbf w_1, \ldots, \mathbf w_K]$ đóng vai trò trọng số của tầng phân loại tuyến tính cuối, nhưng được \emph{sinh ra từ tên lớp} bởi bộ mã hóa văn bản thay vì học từ ảnh có nhãn. Thêm lớp mới chỉ cần thêm một câu, không cần huấn luyện lại. Đây cũng chính là bài toán truy vấn ảnh -- văn bản lúc huấn luyện, chỉ khác là tập câu ứng viên là $K$ câu mô tả lớp.
+
+\textbf{Vì sao cần câu mẫu.} Lúc huấn luyện CLIP thấy cả câu chứ hiếm khi thấy một từ đơn, và một từ có thể nhiều nghĩa (``crane'' là con sếu hay cần cẩu). Chỉ riêng câu mẫu ``A photo of a \{label\}.'' đã tăng độ chính xác ImageNet $1{,}3\%$ so với dùng tên lớp trần; thiết kế câu mẫu theo miền (ví dụ ``a type of pet'' cho tập thú cưng) cộng với lấy trung bình nhiều câu mẫu tăng trung bình gần 5 điểm trên 36 tập dữ liệu~\citep{radford2021learning}.
+
+\textbf{Hạn chế.} Độ chính xác zero-shot giảm mạnh ở các miền ít xuất hiện trên Internet (ảnh y khoa, ảnh vệ tinh), ở phân biệt lớp rất chi tiết và ở các tác vụ trừu tượng như đếm. Khi có một ít ảnh có nhãn, các cách thích nghi ở mục~\ref{subsec:w12_cls} khắc phục một phần.

@@ -1,0 +1,92 @@
+\section{Tuần 12: Phân lớp, phân đoạn và phát hiện đối tượng dựa trên CLIP}
+\label{sec:week12}
+
+\textit{Câu hỏi: Trình bày phương pháp phân lớp ảnh dựa trên CLIP, phương pháp phân đoạn ảnh dựa trên CLIP và phương pháp phát hiện đối tượng dựa trên CLIP.}
+
+Cả ba bài toán dùng chung một nguyên lý: tên lớp (hoặc câu mô tả) được đưa qua bộ mã hóa văn bản của CLIP thành vector $\mathbf w_k$, rồi được so khớp bằng tích vô hướng với một embedding thị giác nằm trong cùng không gian. Khác nhau ở \emph{đơn vị} được so khớp (Bảng~\ref{tab:w12_summary}). CLIP chỉ được huấn luyện để khớp embedding \emph{toàn ảnh} với câu, nên phân lớp dùng được ngay, còn phân đoạn và phát hiện phải tìm cách tạo embedding cho từng điểm ảnh hoặc từng vùng mà vẫn giữ được sự căn chỉnh với văn bản.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Bài toán} & \textbf{Đơn vị so khớp với $\mathbf w_k$} & \textbf{Đầu ra} & \textbf{Phương pháp tiêu biểu} \\
+\midrule
+Phân lớp & Embedding toàn ảnh $\mathbf u$ & Một nhãn & CLIP zero-shot, CoOp \\
+Phân đoạn & Embedding từng vị trí $\mathbf F(i, j)$ & Mặt nạ & MaskCLIP, CLIPSeg \\
+Phát hiện & Embedding từng vùng $\mathbf r_b$ & Hộp $+$ nhãn & ViLD, RegionCLIP, OWL-ViT \\
+\bottomrule
+\end{tabular}
+\caption{Ba bài toán dựa trên CLIP khác nhau ở đơn vị được so khớp với embedding văn bản.}
+\label{tab:w12_summary}
+\end{table}
+
+% =====================================================================
+\subsection{Phân lớp ảnh dựa trên CLIP}
+\label{subsec:w12_cls}
+
+\textbf{Zero-shot.} Như mục~\ref{subsec:w11_clip}: $\hat y = \arg\max_k \mathbf u^T\mathbf w_k$, với $\mathbf u$ là embedding ảnh và $\mathbf w_k$ là embedding của câu ``A photo of a \{name$_k$\}.''.
+
+\textbf{Khi có ít ảnh có nhãn (few-shot).}
+\begin{itemize}
+    \item \emph{Linear probe}: giữ nguyên $f_I$, huấn luyện một bộ hồi quy logistic trên $\mathbf u$. Đơn giản nhưng bỏ mất tri thức từ tên lớp, nên với rất ít mẫu mỗi lớp có thể thua zero-shot~\citep{radford2021learning}.
+    \item \emph{Học câu nhắc (CoOp)}~\citep{zhou2022learning}: thay câu mẫu viết tay bằng $M$ vector ngữ cảnh học được, $t_k = [\mathbf v]_1[\mathbf v]_2\ldots[\mathbf v]_M[\text{name}_k]$, rồi $\mathbf w_k = f_T(t_k)$. Chỉ học các vector $[\mathbf v]_m$ bằng entropy chéo trên ảnh có nhãn; cả hai bộ mã hóa đóng băng. Cách này giữ dạng bộ phân loại sinh từ tên lớp, chỉ tự động hóa việc thiết kế câu mẫu.
+\end{itemize}
+
+% =====================================================================
+\subsection{Phân đoạn ảnh dựa trên CLIP}
+\label{subsec:w12_seg}
+
+Cần một bản đồ embedding $\mathbf F \in \mathbb R^{H' \times W' \times d}$ cùng không gian với $\mathbf w_k$, rồi gán nhãn từng vị trí $M(i, j) = \arg\max_k \mathbf F(i, j)^T\mathbf w_k$. Có hai cách tiêu biểu: lấy trực tiếp từ CLIP không cần huấn luyện (MaskCLIP), hoặc học một bộ giải mã nhỏ có điều kiện là câu nhắc (CLIPSeg).
+
+\textbf{MaskCLIP -- không huấn luyện.}~\citep{zhou2022extract}
+\begin{itemize}
+    \item \emph{Vì sao embedding ảnh của CLIP là toàn cục}: ở tầng cuối, CLIP dùng một tầng attention với query \emph{toàn cục} (với ResNet là attention pooling, với ViT là token \texttt{[CLS]}), gom mọi vị trí thành một vector.
+    \item \emph{Lấy đặc trưng dày đặc}: bỏ query và key của tầng attention cuối, giữ nhánh value. Đặc trưng value tại mỗi vị trí đi qua đúng phép chiếu đầu ra mà CLIP dùng cho vector toàn cục; hai phép biến đổi tuyến tính này được viết lại thành hai tích chập $1 \times 1$. Kết quả là một embedding cho mỗi vị trí, nằm trong không gian chung với văn bản mà không phá vỡ sự căn chỉnh ảnh -- văn bản.
+    \item \emph{Bộ phân loại}: $\mathbf w_k$ là trung bình embedding của 85 câu mẫu (ví dụ ``there is a \{class name\} in the scene''), dùng trực tiếp làm trọng số của một tích chập $1 \times 1$, không cần ánh xạ hay huấn luyện.
+    \item \emph{Làm mịn}: \emph{key smoothing} làm trơn dự đoán giữa các vị trí có key (tầng cuối) giống nhau theo độ tương đồng cosin; \emph{prompt denoising} bỏ lớp có độ tin cậy dưới $0{,}5$ ở mọi vị trí, vì đó thường là lớp không có trong ảnh.
+    \item \emph{MaskCLIP+}: dùng mặt nạ của MaskCLIP làm nhãn giả để huấn luyện một mạng phân đoạn chuẩn (DeepLab) có tầng phân loại là các $\mathbf w_k$, rồi tự huấn luyện (self-training) bằng dự đoán của chính mạng này. Mạng mới sửa được độ phân giải thô và nhiễu của đặc trưng CLIP, mà vẫn giữ khả năng phân đoạn lớp chỉ biết qua tên.
+\end{itemize}
+
+\textbf{CLIPSeg -- bộ giải mã có điều kiện câu nhắc.}~\citep{lueddecke2022image} (đồ án 3.4)
+\begin{itemize}
+    \item \emph{Mã hóa}: CLIP ViT-B/16 đóng băng. Ảnh truy vấn đi qua bộ mã hóa ảnh; kích hoạt ở các tầng 3, 7 và 9 được lấy ra. Câu nhắc đi qua bộ mã hóa tương ứng thành vector điều kiện $\mathbf c$: câu văn bản qua bộ mã hóa văn bản, hoặc \emph{câu nhắc thị giác} (một ảnh mẫu có đối tượng cần tìm, được cắt sát đối tượng, nền làm tối và làm mờ) qua bộ mã hóa ảnh. Vì hai loại nằm cùng không gian CLIP, một mô hình nhận được cả hai.
+    \item \emph{Kết hợp ảnh và câu nhắc}: bộ giải mã gồm 3 khối Transformer, kích thước $D = 64$ (khoảng 1,12 triệu tham số học được). Kích hoạt từ ba tầng CLIP được chiếu về $D$ chiều và cộng vào đầu vào của từng khối (như kết nối tắt của U-Net). Đầu vào bộ giải mã được điều biến bởi câu nhắc bằng FiLM:
+    \begin{equation}
+    \mathrm{FiLM}(\mathbf h \mid \mathbf c) = \boldsymbol\gamma(\mathbf c) \odot \mathbf h + \boldsymbol\beta(\mathbf c),
+    \end{equation}
+    với $\boldsymbol\gamma, \boldsymbol\beta$ là hai phép chiếu tuyến tính của $\mathbf c$. Câu nhắc khác nhau làm các kênh đặc trưng ảnh được khuếch đại hay triệt tiêu khác nhau, nên cùng một ảnh cho các mặt nạ khác nhau.
+    \item \emph{Đầu ra và huấn luyện}: phép chiếu tuyến tính từ các token cuối cho bản đồ nhị phân cùng kích thước ảnh ($352 \times 352$); mất mát entropy chéo nhị phân. Dữ liệu là PhraseCut mở rộng (thêm ảnh mẫu, mẫu âm, câu mẫu kiểu CLIP). Khi huấn luyện, vector điều kiện được nội suy ngẫu nhiên $\mathbf c = a\,\mathbf s + (1 - a)\,\mathbf t$, $a \sim \mathcal U[0, 1]$, giữa embedding ảnh mẫu $\mathbf s$ và embedding văn bản $\mathbf t$.
+\end{itemize}
+Một mô hình xử lý được ba bài toán: phân đoạn theo cụm từ mô tả, zero-shot (lớp chưa từng có mặt nạ) và one-shot (theo ảnh mẫu).
+
+% =====================================================================
+\subsection{Phát hiện đối tượng dựa trên CLIP}
+\label{subsec:w12_det}
+
+Phát hiện gồm định vị (hộp) và phân loại vùng. Ý chung: giữ phần định vị không phụ thuộc lớp, còn phần phân loại thay bằng so khớp embedding vùng $\mathbf r_b$ với $\mathbf w_k$, nên phát hiện được lớp mới chỉ bằng tên (open-vocabulary detection). Cách cắt từng vùng rồi đưa qua CLIP chạy được nhưng chậm, và CLIP phân loại vùng cắt kém vì nó được học trên ảnh toàn cảnh; các phương pháp dưới đây khắc phục điều đó.
+
+\textbf{ViLD -- chưng cất CLIP vào bộ phát hiện hai giai đoạn.}~\citep{gu2022openvocabulary}
+\begin{itemize}
+    \item \emph{Định vị}: Mask R-CNN; mạng đề xuất vùng (RPN) học trên các lớp cơ sở (base), đầu hồi quy hộp và mặt nạ không phụ thuộc lớp nên vẫn định vị được đối tượng lớp mới. Mỗi đề xuất $b$ cho embedding vùng $\mathbf r_b$.
+    \item \emph{ViLD-text}: thay tầng phân loại bằng embedding văn bản cố định $\mathbf w_k$ của các lớp cơ sở cộng một embedding nền $\mathbf w_{bg}$ học được; xác suất là softmax của $\cos(\mathbf r_b, \mathbf w_k)/\tau$ ($\tau = 0{,}01$), học bằng entropy chéo. Phần này căn $\mathbf r_b$ với văn bản, nhưng chỉ qua các lớp cơ sở.
+    \item \emph{ViLD-image}: trước khi huấn luyện, cắt các vùng đề xuất (có thể chứa cả đối tượng lớp mới) ở tỉ lệ $1\times$ và $1{,}5\times$, đưa qua bộ mã hóa ảnh CLIP, cộng hai embedding và chuẩn hóa được $\mathbf v_b$; ép $\mathbf r_b$ bắt chước $\mathbf v_b$ bằng $\mathcal L_{\text{image}} = \|\mathbf r_b - \mathbf v_b\|_1$. Phần này chuyển tri thức thị giác của CLIP về cả những khái niệm không có nhãn hộp.
+    \item Tổng mất mát $\mathcal L = \mathcal L_{\text{text}} + w\,\mathcal L_{\text{image}}$. Khi suy diễn chỉ cần mã hóa tên các lớp (cơ sở và mới) thành $\mathbf w_k$; bộ mã hóa ảnh CLIP không chạy lúc suy diễn.
+    \item Trên LVIS với các lớp hiếm để làm lớp mới, ViLD (ResNet-50) đạt 16,1 mask AP$_r$, cao hơn mô hình có giám sát trên chính các lớp đó 3,8 điểm.
+\end{itemize}
+
+\textbf{RegionCLIP -- tiền huấn luyện CLIP ở mức vùng.}~\citep{zhong2022regionclip} (đồ án 3.3)
+\begin{itemize}
+    \item \emph{Tạo cặp vùng -- văn bản không cần gán nhãn}: tách các khái niệm đối tượng từ chú thích ảnh (khoảng 6.790 khái niệm từ CC3M), ghép vào câu mẫu ``A photo of a \{concept\}'' và mã hóa. Một CLIP thầy lấy đặc trưng từng vùng đề xuất (RoIAlign) và gán cho vùng khái niệm có độ tương đồng cosin cao nhất làm nhãn giả.
+    \item \emph{Học}: bộ mã hóa ảnh trò (khởi tạo từ thầy) học bằng tổng ba mất mát: tương phản vùng -- văn bản trên các cặp giả, chưng cất (KL giữa phân phối trên các khái niệm của thầy và trò) và tương phản ảnh -- câu ở mức toàn ảnh.
+    \item \emph{Chuyển sang phát hiện}: dùng bộ mã hóa đã học làm xương sống Faster R-CNN; phân loại vùng bằng so khớp với embedding văn bản của các lớp đích, nền là vector không.
+\end{itemize}
+
+\textbf{OWL-ViT -- bộ phát hiện một giai đoạn từ ViT kiểu CLIP.}~\citep{minderer2022simple}
+\begin{itemize}
+    \item Lấy ViT đã tiền huấn luyện tương phản ảnh -- văn bản, \emph{bỏ bước gộp token}: mỗi token đầu ra là một đối tượng tiềm năng. Mỗi token qua một phép chiếu tuyến tính thành embedding đối tượng (dùng để so khớp với $\mathbf w_k$) và qua một MLP nhỏ thành hộp, biểu diễn bằng độ lệch so với vị trí mảnh ảnh của token đó.
+    \item Embedding văn bản của tên lớp thay trọng số phân loại; không có kết hợp ảnh -- văn bản bên trong mạng nên mỗi ảnh có thể dùng tập truy vấn khác nhau. Thay $\mathbf w_k$ bằng embedding của một ảnh mẫu cho phép phát hiện theo ảnh mẫu (one-shot).
+    \item Tinh chỉnh đầu -- cuối trên dữ liệu phát hiện với mất mát ghép cặp song phân của DETR, dùng entropy chéo sigmoid dạng focal thay cho softmax.
+\end{itemize}
+
+\textbf{GLIP -- phát hiện như bài toán định vị cụm từ.}~\citep{li2022grounded} (đồ án 3.3) GLIP giữ ý tưởng căn chỉnh vùng -- từ của CLIP nhưng đổi cách kết hợp. Danh sách lớp được viết thành một câu nhắc ``person. bicycle. car. \ldots''; điểm phân loại là ma trận căn chỉnh $S = O P^T$ giữa $N$ đặc trưng vùng $O$ và $M$ đặc trưng từ $P$, thay cho tầng phân loại. Khác với các phương pháp trên (hai bộ mã hóa độc lập, chỉ gặp nhau ở tích vô hướng cuối), GLIP thêm cross-attention hai chiều giữa đặc trưng ảnh và văn bản ở các tầng cuối của hai bộ mã hóa (deep fusion), nên đặc trưng vùng đã ``biết'' câu nhắc trước khi so khớp. GLIP được huấn luyện thống nhất trên dữ liệu phát hiện, dữ liệu định vị cụm từ và cặp ảnh -- chú thích có hộp giả.
