@@ -60,8 +60,21 @@ Mã nguồn, cấu hình, notebook thực nghiệm và kết quả đối chứn
    - `rsna_binary` và `rsna_3class` giải mã trực tiếp ảnh **DICOM gốc** bằng `pydicom` (xử lý `MONOCHROME1`).
 
 ### 12 tác vụ đánh giá (10 bộ dữ liệu)
-- **Nhóm ảnh thu nhỏ (`28×28`)**: `pneumoniamnist`, `dermamnist`, `bloodmnist`, `retinamnist`.
-- **Nhóm ảnh độ phân giải cao**: `pad_ufes_20`, `breakhis` (8 lớp), `breakhis_binary` (2 lớp), `kvasir_v2`, `isic_2019`, `aptos_2019`, `rsna_binary` (DICOM), `rsna_3class` (DICOM).
+
+| Nhóm | Tác vụ | Chuyên khoa | Số class | Train | Val | Test | Tổng ảnh | Cách chia & Định dạng |
+| :--- | :--- | :--- | :---: | ---: | ---: | ---: | ---: | :--- |
+| **Low-Res (`28×28`)** | `pneumoniamnist` | X-quang ngực | 2 | 4.708 | 524 | 624 | 5.856 | Split gốc MedMNIST (`.npz`) |
+| **Low-Res (`28×28`)** | `dermamnist` | Da liễu | 7 | 7.007 | 1.003 | 2.005 | 10.015 | Split gốc MedMNIST (`.npz`) |
+| **Low-Res (`28×28`)** | `bloodmnist` | Huyết học | 8 | 11.959 | 1.712 | 3.421 | 17.092 | Split gốc MedMNIST (`.npz`) |
+| **Low-Res (`28×28`)** | `retinamnist` | Nhãn khoa | 5 | 1.080 | 120 | 400 | 1.600 | Split gốc MedMNIST (`.npz`) |
+| **High-Res** | `pad_ufes_20` | Da liễu lâm sàng | 6 | 1.491 | 347 | 460 | 2.298 | Patient-grouped 70/15/15 (PNG) |
+| **High-Res** | `breakhis` | Mô bệnh học vú | 8 | 5.146 | 1.425 | 1.338 | 7.909 | Patient-grouped đủ 8 lớp (PNG) |
+| **High-Res** | `breakhis_binary` | Mô bệnh học vú | 2 | 5.146 | 1.425 | 1.338 | 7.909 | Chung tập ảnh `breakhis` (PNG) |
+| **High-Res** | `kvasir_v2` | Nội soi tiêu hóa | 8 | 5.600 | 1.200 | 1.200 | 8.000 | Stratified 70/15/15 (JPG) |
+| **High-Res** | `isic_2019` | Da liễu (Dermoscopy) | 8 | 17.731 | 3.800 | 3.800 | 25.331 | Stratified 70/15/15, bỏ `UNK` (JPG) |
+| **High-Res** | `aptos_2019` | Nhãn khoa (Đáy mắt) | 5 | 2.930 | 366 | 366 | 3.662 | Split gốc `train_1/valid/test` (PNG) |
+| **High-Res** | `rsna_binary` | X-quang ngực | 2 | 18.678 | 4.003 | 4.003 | 26.684 | Patient-split 70/15/15 (DICOM gốc) |
+| **High-Res** | `rsna_3class` | X-quang ngực | 3 | 18.678 | 4.003 | 4.003 | 26.684 | Chung nguồn DICOM `rsna_binary` |
 
 Danh sách link tải trực tiếp toàn bộ dữ liệu được lưu tại [../1.5 Data/dataset_sources.txt](../1.5%20Data/dataset_sources.txt).
 
