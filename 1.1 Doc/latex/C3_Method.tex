@@ -1,30 +1,358 @@
 % ============================================================
-% Chương 3. Phương pháp: MedSigLIP
-% Nguồn chính: MedGemma bản Nature Medicine + Supplementary (sellergren2026natmed: Methods, Bảng S3, S5),
-% báo cáo kỹ thuật arXiv (sellergren2025medgemma: Bảng 1, 15, 16 được cắt làm hình),
-% Med-Gemini (yang2024medgemini, Mục 2) cho quy trình dữ liệu, SigLIP (zhai2023siglip) cho hàm mất mát.
-% Bản nháp cũ: ../.backup_format/C3_Method_draft_before_medsiglip.tex
+% Chương 3. Phương pháp: SigLIP (trọng tâm) và bước thích nghi sang y khoa MedSigLIP
+% Nguồn chính: SigLIP (zhai2023siglip: Mục 3, 4; Bảng 3, 4, 5, 7; Phụ lục A-F), CLIP (radford2021clip: Mục 2),
+% WebLI (chen2023pali: Phụ lục B), SoViT (alabdulmohsin2023sovit).
+% Phần MedSigLIP: sellergren2026natmed, sellergren2025medgemma, yang2024medgemini.
 % ============================================================
 
 \chapter{Phương pháp}
 \label{chap:method}
 
-MedSigLIP~\cite{sellergren2026natmed,sellergren2025medgemma} là bộ mã hóa ảnh y khoa 400 triệu tham số, được tinh chỉnh từ SigLIP-400M~\cite{zhai2023siglip} và dùng chung cho mọi chuyên khoa. Hình~\ref{fig:c3-pipeline} đặt quy trình của MedSigLIP lên framework ở Mục~\ref{subsec:framework}, gồm giai đoạn offline chuẩn bị dữ liệu và giai đoạn online huấn luyện, suy luận.
+SigLIP~\cite{zhai2023siglip} giữ nguyên khung hai bộ mã hóa của CLIP~\cite{radford2021clip} và thay hàm mất mát softmax bằng hàm sigmoid trên từng cặp ảnh-văn bản. Chương này phân tích SigLIP theo từng bước của framework ở Mục~\ref{subsec:framework}, sau đó dùng các thí nghiệm có đối chứng của bài gốc để trả lời một câu hỏi: điểm benchmark của SigLIP cao hơn CLIP là do hàm mất mát hay do dữ liệu huấn luyện. Phần cuối trình bày MedSigLIP, mô hình đưa SigLIP sang ảnh y khoa.
 
-\begin{figure}[htbp]
+% ------------------------------------------------------------
+\section{Tổng quan quy trình của SigLIP}
+\label{sec:c3-tongquan}
+
+Đầu vào của quá trình huấn luyện là một batch $\mathcal{B} = \{(I_1, T_1), \dots, (I_{|\mathcal{B}|}, T_{|\mathcal{B}|})\}$ gồm các cặp ảnh-văn bản. Đầu ra là hai bộ mã hóa $f$, $g$ cùng hai số vô hướng học được: nhiệt độ $t$ và độ lệch $b$. Mục tiêu là đưa vector của cặp khớp $(I_i, T_i)$ lại gần nhau và đẩy các cặp không khớp $(I_i, T_{j \neq i})$ ra xa. Cách học này giả định văn bản của ảnh khác thì không liên quan đến ảnh đang xét; tác giả lưu ý giả định đó thường có nhiễu~\cite{zhai2023siglip}. Bảng~\ref{tab:c3-luong} theo dõi dữ liệu qua từng bước với cấu hình cỡ Base.
+
+\begin{table}[!htbp]
+\centering
+\caption[Luồng dữ liệu của SigLIP qua từng bước]{Luồng dữ liệu của SigLIP qua từng bước, với cấu hình ViT-B/16, ảnh 224$\times$224, 16 token. $n$ là số cặp trong batch. Nguồn: nhóm tổng hợp từ~\cite{zhai2023siglip}; số mảnh và kích thước ma trận do nhóm tính.}
+\label{tab:c3-luong}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Bước} & \textbf{Phép biến đổi} & \textbf{Đầu ra} \\
+\midrule
+1. Dữ liệu & Đổi kích thước ảnh, tách từ văn bản & Ảnh $n \times 224 \times 224 \times 3$; token $n \times 16$ \\
+2. Mã hóa ảnh & Chia ảnh thành mảnh 16$\times$16, qua ViT, gộp, chuẩn hóa & 196 mảnh mỗi ảnh; $X$ cỡ $n \times 768$ \\
+3. Mã hóa văn bản & Qua Transformer, gộp, chuẩn hóa & $Y$ cỡ $n \times 768$ \\
+4. Căn chỉnh & Tính $t\,XY^{\top} + b$, so với nhãn $\pm 1$ bằng sigmoid & Ma trận logit $n \times n$; một giá trị mất mát \\
+6. Suy luận & So vector ảnh với vector của $K$ câu mô tả lớp & $K$ điểm; lớp có điểm cao nhất \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bước~5, thích nghi miền, không có trong SigLIP gốc và được trình bày ở Mục~\ref{sec:c3-online}. Bước~7, đánh giá, nằm ở Mục~\ref{sec:c3-benchmark}.
+
+% ------------------------------------------------------------
+\section{Bước 1: Chuẩn bị dữ liệu}
+\label{sec:c3-dulieu}
+
+\paragraph{Nguồn dữ liệu.} SigLIP được huấn luyện trên WebLI~\cite{chen2023pali}, tập ảnh và alt-text thu thập từ web công khai. Toàn tập có khoảng 10 tỷ ảnh và 12 tỷ alt-text thuộc 109 ngôn ngữ. SigLIP chỉ dùng phần chủ yếu là tiếng Anh, còn mSigLIP dùng toàn bộ ngôn ngữ~\cite{zhai2023siglip}. Bài báo không cho biết phần tiếng Anh có bao nhiêu cặp.
+
+\paragraph{Lọc dữ liệu.} Khi xây dựng WebLI, tác giả loại các ảnh gần trùng với 68 tập dữ liệu thị giác phổ biến để tránh rò rỉ dữ liệu kiểm tra; phần bị loại chỉ chiếm 0,36\%~\cite{chen2023pali}. WebLI còn có điểm tương đồng ảnh-văn bản cho từng cặp, và PaLI chỉ giữ 10\% cặp điểm cao nhất, khoảng 1 tỷ cặp~\cite{chen2023pali}. Bài SigLIP không nêu có áp dụng ngưỡng lọc này hay không.
+
+\paragraph{Tiền xử lý.} Ở các thí nghiệm so sánh hàm mất mát, ảnh được đưa về 224$\times$224. Văn bản được tách bằng SentencePiece với bộ từ vựng 32 nghìn, học trên tập C4 tiếng Anh, và giữ tối đa 16 token~\cite{zhai2023siglip}. Các mô hình phát hành dùng 64 token và nhiều mức độ phân giải, từ 224 đến 512.
+
+% ------------------------------------------------------------
+\section{Bước 2 và 3: Mã hóa ảnh và văn bản}
+\label{subsec:c3-kientruc}
+
+\paragraph{Bộ mã hóa ảnh.} SigLIP dùng Vision Transformer. Ảnh được chia thành các mảnh vuông không chồng lấn; mỗi mảnh được chiếu tuyến tính thành một vector, cộng với embedding vị trí, rồi đi qua các lớp Transformer. Lớp gộp chú ý (MAP head) gom các mảnh thành một vector đại diện cho toàn ảnh~\cite{tschannen2025siglip2}. Số mảnh phụ thuộc vào độ phân giải: ViT-B/16 với ảnh 224$\times$224 có $14 \times 14 = 196$ mảnh, còn SoViT-400m/14 với ảnh 384$\times$384 có $27 \times 27 = 729$ mảnh.
+
+\paragraph{Bộ mã hóa văn bản.} Văn bản đi qua một Transformer cùng cỡ với bộ mã hóa ảnh, rồi cũng được gộp thành một vector. Hai vector có cùng số chiều $d$, bằng 768, 1024 và 1152 cho ba cỡ B, L và SoViT-400m~\cite{zhai2023siglip}.
+
+\paragraph{Cỡ mô hình.} Bản lớn nhất dùng SoViT-400m/14, có 27 lớp, rộng 1152, lớp MLP rộng 4304. Kích thước này được chọn bằng cách tối ưu hình dạng của ViT theo ngân sách tính toán, nhờ đó mô hình 400 triệu tham số đạt chất lượng tương đương ViT-g/14 vốn lớn hơn 2,5 lần~\cite{alabdulmohsin2023sovit}.
+
+\paragraph{Chuẩn hóa.} Hai vector được đưa về độ dài bằng 1 theo \eqref{eq:embedding}, cho ra $x_i$ và $y_j$. Tích $x_i \cdot y_j$ vì vậy luôn nằm trong $[-1, 1]$. Khoảng này quá hẹp để hàm sigmoid cho ra xác suất gần 0 hoặc gần 1, nên cần nhân với nhiệt độ ở bước sau.
+
+% ------------------------------------------------------------
+\section{Bước 4: Căn chỉnh bằng hàm mất mát sigmoid}
+\label{subsec:c3-loss}
+
+\subsection{Điểm xuất phát: hàm softmax của CLIP}
+\label{subsec:c3-softmax}
+
+CLIP tối ưu hàm mất mát sau trên batch $\mathcal{B}$~\cite{zhai2023siglip}:
+\begin{equation}
+  \mathcal{L}_{\text{softmax}} = -\frac{1}{2|\mathcal{B}|} \sum_{i=1}^{|\mathcal{B}|} \Bigg(
+    \underbrace{\log \frac{e^{t\, x_i \cdot y_i}}{\sum_{j=1}^{|\mathcal{B}|} e^{t\, x_i \cdot y_j}}}_{\text{ảnh} \rightarrow \text{văn bản}}
+    +
+    \underbrace{\log \frac{e^{t\, x_i \cdot y_i}}{\sum_{j=1}^{|\mathcal{B}|} e^{t\, x_j \cdot y_i}}}_{\text{văn bản} \rightarrow \text{ảnh}}
+  \Bigg).
+  \label{eq:softmax-loss}
+\end{equation}
+Số hạng thứ nhất hỏi: trong mọi văn bản của batch, văn bản nào thuộc về ảnh $i$. Số hạng thứ hai hỏi ngược lại. Công thức này có hai hệ quả:
+\begin{itemize}
+  \item \emph{Các cặp phụ thuộc lẫn nhau.} Mẫu số cộng trên toàn batch, nên muốn tính mất mát của một cặp phải biết mọi cặp cùng hàng và cùng cột.
+  \item \emph{Tốn bộ nhớ và truyền thông.} Khi batch được chia cho nhiều thiết bị, phải thu thập embedding từ mọi thiết bị và lưu ma trận $|\mathcal{B}| \times |\mathcal{B}|$. Phép chuẩn hóa còn phải thực hiện hai lần, theo ảnh và theo văn bản.
+\end{itemize}
+
+\subsection{Hàm sigmoid trên từng cặp}
+\label{subsec:c3-sigmoid}
+
+SigLIP thay câu hỏi ``văn bản nào đúng nhất'' bằng câu hỏi ``cặp này có khớp không'' cho từng ô của ma trận~\cite{zhai2023siglip}:
+\begin{equation}
+  \mathcal{L}_{\text{sigmoid}} = -\frac{1}{|\mathcal{B}|} \sum_{i=1}^{|\mathcal{B}|} \sum_{j=1}^{|\mathcal{B}|} \underbrace{\log \sigma\big( z_{ij}\, \ell_{ij} \big)}_{\mathcal{L}_{ij}}, \qquad \ell_{ij} = t\, x_i \cdot y_j + b,
+  \label{eq:sigmoid-loss}
+\end{equation}
+trong đó $\sigma(u) = 1/(1 + e^{-u})$; $z_{ij} = 1$ nếu $i = j$ (cặp dương) và $z_{ij} = -1$ nếu $i \neq j$ (cặp âm); $t = e^{t'}$ là nhiệt độ, luôn dương; $b$ là độ lệch. Cả $t'$ và $b$ đều được học cùng hai bộ mã hóa\footnote{Công thức trong bài gốc viết $\log \frac{1}{1 + e^{z_{ij}(-t\, x_i \cdot y_j + b)}}$, nhưng mã giả của cùng bài tính \texttt{logits = dot(zimg, ztxt.T) * t + b}. Chỉ dạng sau khớp với khởi tạo $b = -10$, nên báo cáo dùng dạng \eqref{eq:sigmoid-loss}.}. Việc tính toán gồm năm bước, theo Thuật toán~1 của bài gốc:
+\begin{enumerate}
+  \item Tính nhiệt độ $t = e^{t'}$.
+  \item Chuẩn hóa embedding ảnh và văn bản về độ dài 1, thu được $X$ và $Y$.
+  \item Tính ma trận logit $L = t\, X Y^{\top} + b$, cỡ $n \times n$.
+  \item Tạo ma trận nhãn $Z = 2\,\mathbf{I} - \mathbf{1}$, bằng $1$ trên đường chéo và $-1$ ở các ô còn lại.
+  \item Lấy tổng $-\log \sigma(Z \odot L)$ trên mọi ô rồi chia cho $n$, trong đó $\odot$ là phép nhân từng phần tử.
+\end{enumerate}
+
+\paragraph{Cách hàm mất mát điều chỉnh mô hình.} Lấy đạo hàm của $-\mathcal{L}_{ij}$ theo logit (nhóm tự suy ra):
+\begin{equation}
+  \frac{\partial (-\mathcal{L}_{ij})}{\partial \ell_{ij}} = -z_{ij}\, \sigma(-z_{ij}\, \ell_{ij}).
+  \label{eq:sigmoid-grad}
+\end{equation}
+Với cặp dương, đạo hàm bằng $-\sigma(-\ell_{ii})$: logit càng thấp, lực kéo lên càng mạnh. Với cặp âm, đạo hàm bằng $\sigma(\ell_{ij})$: logit càng cao, lực đẩy xuống càng mạnh. Cặp đã được chấm đúng có đạo hàm gần 0. Đạo hàm của mỗi ô chỉ phụ thuộc vào chính ô đó, khác với softmax, nơi mọi ô cùng hàng hoặc cùng cột đều tham gia.
+
+Hình~\ref{fig:sigmoid-example} minh họa trên bốn cặp. Cặp âm $(T_1, I_3)$ có độ tương đồng $0{,}81$, logit $11{,}57$ và bị phạt $11{,}57$, trong khi các ô đã được chấm đúng gần như không bị phạt.
+
+\begin{figure}[!htbp]
+  \centering
+  \resizebox{\linewidth}{!}{\input{hinh/c3_sigmoid}}
+  \caption[Ví dụ tính hàm mất mát sigmoid]{Ví dụ tính \eqref{eq:sigmoid-loss} trên bốn cặp ảnh-văn bản với $t = 14{,}28$ và $b = 0$ (chọn để dễ tính, không phải giá trị khởi tạo của SigLIP). Viền xanh đánh dấu cặp dương; ô càng đỏ, mức phạt càng lớn. Nhóm tự vẽ.}
+  \label{fig:sigmoid-example}
+\end{figure}
+
+\subsection{Khởi tạo nhiệt độ và độ lệch}
+\label{subsec:c3-khoitao}
+
+Một batch có $|\mathcal{B}|$ cặp dương nhưng tới $|\mathcal{B}|^2 - |\mathcal{B}|$ cặp âm. Với batch 16 nghìn, đó là 268 triệu cặp âm so với 16 nghìn cặp dương~\cite{zhai2023siglip}. Nếu không xử lý, cặp âm áp đảo hàm mất mát ngay từ đầu và gây ra các bước cập nhật rất lớn. SigLIP khởi tạo $t' = \log 10$ (tức $t = 10$) và $b = -10$, để ban đầu mô hình đoán ``không khớp'' cho gần như mọi ô.
+
+Có thể thấy tác dụng của $b$ qua một phép tính đơn giản của nhóm. Lúc mới khởi tạo, giả sử $x_i \cdot y_j \approx 0$, nên $\ell_{ij} \approx b$. Với batch 32.768, mỗi ảnh có 32.767 cặp âm:
+\begin{itemize}
+  \item Nếu $b = 0$, mỗi cặp âm bị phạt $\log 2 \approx 0{,}693$, tổng cộng khoảng $22.700$ cho mỗi ảnh, trong khi cặp dương chỉ đóng góp $0{,}693$.
+  \item Nếu $b = -10$, mỗi cặp âm bị phạt $\log(1 + e^{-10}) \approx 4{,}5 \times 10^{-5}$, tổng cộng khoảng $1{,}5$, còn cặp dương bị phạt khoảng $10$. Mô hình vì vậy tập trung học các cặp dương trước.
+\end{itemize}
+
+Thí nghiệm của bài gốc xác nhận điều này (Bảng~\ref{tab:c3-bias}). Khởi tạo $b = -10$ cho kết quả tốt nhất trên cả ba tập, còn đặt sai cả $b$ lẫn $t'$ làm điểm ImageNet giảm 9,3 điểm.
+
+\begin{table}[!htbp]
+\centering
+\caption[Ảnh hưởng của khởi tạo độ lệch và nhiệt độ]{Độ chính xác zero-shot (\%) theo cách khởi tạo $b$ và $t'$. Mô hình cỡ Base, batch 8 nghìn, 900 triệu mẫu. Nguồn: Zhai và cộng sự~\cite{zhai2023siglip}, Bảng~4.}
+\label{tab:c3-bias}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$b$ & $t'$ & \textbf{ImageNet} & \textbf{Oxford Pets} & \textbf{CIFAR-100} \\
+\midrule
+Không dùng & $\log 10$ & 62,0 & 81,8 & 59,9 \\
+$-10$ & $\log 10$ & \textbf{63,0} & \textbf{82,4} & \textbf{61,0} \\
+$-10$ & $\log 1$ & 61,0 & 80,0 & 60,4 \\
+$0$ & $\log 10$ & 61,7 & 79,9 & 59,0 \\
+$0$ & $\log 1$ & 53,7 & 73,2 & 53,8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tính theo khối trên nhiều thiết bị}
+\label{subsec:c3-khoi}
+
+Vì \eqref{eq:sigmoid-loss} là tổng của các số hạng độc lập, có thể chia ma trận thành khối và cộng dần. Với $D$ thiết bị, mỗi thiết bị giữ $m = |\mathcal{B}|/D$ cặp. Quy trình gồm bốn bước (Hình~\ref{fig:c2-siglip})~\cite{zhai2023siglip}:
+\begin{enumerate}
+  \item Mỗi thiết bị mã hóa $m$ ảnh và $m$ văn bản của mình.
+  \item Mỗi thiết bị tính mất mát trên khối $m \times m$ của mình. Khối này chứa toàn bộ cặp dương.
+  \item Các thiết bị chuyền embedding văn bản cho thiết bị kế bên, tính tiếp khối mới gồm toàn cặp âm, rồi cộng dồn.
+  \item Lặp lại đến khi mọi ảnh đã gặp mọi văn bản, sau đó cộng kết quả của các thiết bị.
+\end{enumerate}
+Tại mỗi thời điểm, bộ nhớ chỉ chứa khối $m \times m$ thay vì ma trận $|\mathcal{B}| \times |\mathcal{B}|$. Chẳng hạn, với batch 32.768 trên 32 thiết bị, số ô phải lưu giảm từ khoảng 1,07 tỷ xuống 1,05 triệu, tức $32^2 = 1024$ lần (nhóm tự tính). Kết quả vẫn bằng đúng \eqref{eq:sigmoid-loss}, không phải xấp xỉ.
+
+% ------------------------------------------------------------
+\section{Thiết lập huấn luyện}
+\label{sec:c3-huanluyen}
+
+Bài gốc dùng hai thiết lập khác nhau (Bảng~\ref{tab:c3-cauhinh}). Thiết lập đối chứng giữ mọi yếu tố giống nhau và chỉ đổi hàm mất mát, nhằm so sánh sigmoid với softmax. Thiết lập phát hành huấn luyện lâu hơn nhiều để tạo ra các mô hình công bố. Sự khác biệt này quan trọng khi đọc kết quả ở Mục~\ref{sec:c3-nguyennhan}.
+
+\begin{table}[!htbp]
+\centering
+\caption[Hai thiết lập huấn luyện của SigLIP]{Hai thiết lập huấn luyện của SigLIP. Nguồn: nhóm tổng hợp từ~\cite{zhai2023siglip}, Mục~4.2, 4.6, 4.7 và Phụ lục~B, C.}
+\label{tab:c3-cauhinh}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+\toprule
+ & \textbf{Đối chứng} & \textbf{Phát hành} \\
+\midrule
+Bộ mã hóa ảnh & ViT-B/16, 196 mảnh & ViT-B, ViT-L, SoViT-400m; 256 mảnh \\
+Độ dài văn bản & 16 token & 64 token \\
+Số mẫu đã học & 3 tỷ hoặc 9 tỷ & 40 tỷ, thêm 5 tỷ ở độ phân giải đích \\
+Batch & 512 đến 307 nghìn & 32 nghìn \\
+Hàm mất mát & Sigmoid và softmax & Sigmoid \\
+\midrule
+Tốc độ học, suy giảm trọng số & \multicolumn{2}{>{\raggedright\arraybackslash}p{11.4cm}@{}}{Mặc định $10^{-3}$ và $10^{-4}$. Ở 5 tỷ mẫu cuối của bản phát hành: tốc độ học nhỏ hơn 100 lần, không suy giảm trọng số} \\
+Bộ tối ưu & \multicolumn{2}{>{\raggedright\arraybackslash}p{11.4cm}@{}}{ScalingViT-Adafactor, $\beta_2 = 0{,}95$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Giá trị $\beta_2 = 0{,}95$ thay cho mặc định $0{,}999$ nhằm giữ ổn định khi batch lớn: chuẩn của gradient đôi lúc tăng vọt, và $\beta_2$ nhỏ giúp mô hình phục hồi nhanh hơn~\cite{zhai2023siglip}.
+
+% ------------------------------------------------------------
+\section{Bước 6: Suy luận zero-shot}
+\label{sec:c3-zeroshot}
+
+Sau khi huấn luyện, SigLIP phân loại ảnh mà không cần học thêm:
+\begin{enumerate}
+  \item Viết mỗi lớp $c_k$ thành một câu mô tả $T_k$, chẳng hạn ``a photo of a dog''.
+  \item Mã hóa $K$ câu thành $y_1, \dots, y_K$. Bước này chỉ làm một lần cho mỗi tập lớp.
+  \item Mã hóa ảnh thành $x$ và tính điểm $s_k = x \cdot y_k$.
+  \item Chọn lớp có điểm cao nhất theo \eqref{eq:zeroshot}.
+\end{enumerate}
+Với bài toán chọn một lớp, nhân với $t > 0$, cộng $b$ và lấy sigmoid không làm đổi thứ hạng, nên kết quả giống như khi dùng trực tiếp $s_k$. Khác biệt nằm ở cách hiểu điểm số: $\sigma(t\,s_k + b)$ chấm từng lớp riêng rẽ và tổng các lớp không bắt buộc bằng 1, còn softmax buộc các lớp phải cạnh tranh nhau.
+
+% ------------------------------------------------------------
+\section{Bước 7: Kết quả benchmark}
+\label{sec:c3-benchmark}
+
+SigLIP được đánh giá trên hai tác vụ~\cite{zhai2023siglip}:
+\begin{itemize}
+  \item \emph{Phân loại zero-shot}, đo bằng độ chính xác trên ImageNet và hai tập khó hơn là ImageNet-v2 và ObjectNet.
+  \item \emph{Truy hồi ảnh-văn bản} trên COCO, đo bằng recall@1, tức tỷ lệ kết quả đứng đầu là kết quả đúng, theo hai chiều ảnh tìm văn bản và văn bản tìm ảnh.
+\end{itemize}
+Bảng~\ref{tab:c3-benchmark} so sánh các mô hình cùng cỡ và cùng số mảnh.
+
+\begin{table}[!htbp]
+\centering
+\caption[Benchmark của SigLIP so với CLIP và các mô hình cùng thời]{Benchmark của SigLIP so với CLIP và các mô hình cùng thời: độ chính xác zero-shot (\%) và recall@1 (\%) trên COCO. In đậm: cao nhất trong nhóm. Nguồn: Zhai và cộng sự~\cite{zhai2023siglip}, Bảng~3 (lược cột ReaL và các bản SigLIP-B độ phân giải cao).}
+\label{tab:c3-benchmark}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+ & & & \multicolumn{3}{c}{\textbf{Phân loại zero-shot}} & \multicolumn{2}{c}{\textbf{COCO R@1}} \\
+\cmidrule(lr){4-6}\cmidrule(l){7-8}
+\textbf{Mô hình} & \textbf{Cỡ} & \textbf{Số mảnh} & ImageNet & v2 & ObjectNet & Ảnh$\rightarrow$VB & VB$\rightarrow$Ảnh \\
+\midrule
+CLIP & B & 196 & 68,3 & 61,9 & 55,3 & 52,4 & 33,1 \\
+OpenCLIP & B & 196 & 70,2 & 62,3 & 56,0 & 59,4 & 42,3 \\
+EVA-CLIP & B & 196 & 74,7 & 67,0 & 62,3 & 58,7 & 42,2 \\
+SigLIP & B & 196 & \textbf{76,2} & \textbf{69,6} & \textbf{70,7} & \textbf{64,4} & \textbf{47,2} \\
+\midrule
+CLIP & L & 256 & 75,5 & 69,0 & 69,9 & 56,3 & 36,5 \\
+OpenCLIP & L & 256 & 74,0 & 61,1 & 66,4 & 62,1 & 46,1 \\
+CLIPA-v2 & L & 256 & 79,7 & 72,8 & 71,1 & 64,1 & 46,3 \\
+EVA-CLIP & L & 256 & 79,8 & 72,9 & 75,3 & 63,7 & 47,5 \\
+SigLIP & L & 256 & \textbf{80,5} & \textbf{74,2} & \textbf{77,9} & \textbf{69,5} & \textbf{51,1} \\
+\midrule
+CLIP & L & 576 & 76,6 & 72,0 & 70,9 & 57,9 & 37,1 \\
+CLIPA-v2 & L & 576 & 80,3 & 73,5 & 73,1 & 65,5 & 47,2 \\
+EVA-CLIP & L & 576 & 80,4 & 73,8 & 78,4 & 64,1 & 47,9 \\
+SigLIP & L & 576 & \textbf{82,1} & \textbf{75,9} & \textbf{81,0} & \textbf{70,6} & \textbf{52,7} \\
+\midrule
+OpenCLIP & G (2B) & 256 & 80,1 & 73,6 & 73,0 & 67,3 & 51,4 \\
+CLIPA-v2 & H (630M) & 576 & 81,8 & 75,6 & 77,4 & 67,2 & 49,2 \\
+EVA-CLIP & E (5B) & 256 & 82,0 & 75,7 & 79,6 & 68,8 & 51,1 \\
+SigLIP & SO (400M) & 729 & \textbf{83,2} & \textbf{77,2} & \textbf{82,9} & \textbf{70,2} & \textbf{52,0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+SigLIP đứng đầu ở mọi nhóm. So với CLIP cùng cỡ B và cùng 196 mảnh, SigLIP cao hơn 7,9 điểm trên ImageNet, 15,4 điểm trên ObjectNet, và 12,0 đến 14,1 điểm khi truy hồi trên COCO. Ở cỡ L với 256 mảnh, chênh lệch trên ImageNet là 5,0 điểm. Tuy nhiên, bảng này so sánh các mô hình \emph{đã phát hành}, vốn khác nhau cả về hàm mất mát, dữ liệu lẫn thời gian huấn luyện, nên chưa thể kết luận mức tăng đến từ đâu.
+
+% ------------------------------------------------------------
+\section{SigLIP cao hơn CLIP nhờ hàm mất mát hay nhờ dữ liệu?}
+\label{sec:c3-nguyennhan}
+
+\subsection{So sánh khi chỉ đổi hàm mất mát}
+\label{subsec:c3-cungdulieu}
+
+Để tách riêng ảnh hưởng của hàm mất mát, nhóm tác giả huấn luyện lại CLIP với softmax trên chính WebLI, gọi là CLIP (WebLI), với cùng kiến trúc, cùng dữ liệu và cùng số mẫu như SigLIP~\cite{zhai2023siglip}. Trong Bảng~\ref{tab:c3-loss}, hai mô hình trên cùng một dòng chỉ khác nhau ở hàm mất mát.
+
+\begin{table}[!htbp]
+\centering
+\caption[So sánh sigmoid và softmax trên cùng dữ liệu WebLI]{Độ chính xác zero-shot (\%) trên ImageNet của sigmoid và softmax khi cùng dữ liệu WebLI, cùng kiến trúc ViT-B/16. $\Delta$ là sigmoid trừ softmax, do nhóm tính. In đậm: cao nhất của mỗi hàm mất mát ở mỗi thời lượng. Nguồn: Zhai và cộng sự~\cite{zhai2023siglip}, Bảng~5.}
+\label{tab:c3-loss}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{3 tỷ mẫu}} & \multicolumn{3}{c}{\textbf{9 tỷ mẫu}} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\textbf{Batch} & Sigmoid & Softmax & $\Delta$ & Sigmoid & Softmax & $\Delta$ \\
+\midrule
+512 & 51,5 & 47,7 & $+3{,}8$ & -- & -- & -- \\
+1 nghìn & 57,3 & 53,2 & $+4{,}1$ & -- & -- & -- \\
+2 nghìn & 62,1 & 59,3 & $+2{,}8$ & -- & -- & -- \\
+4 nghìn & 65,3 & 63,8 & $+1{,}5$ & 68,4 & 66,6 & $+1{,}8$ \\
+8 nghìn & 68,6 & 66,6 & $+2{,}0$ & 70,6 & 69,4 & $+1{,}2$ \\
+16 nghìn & -- & -- & -- & 72,3 & 71,7 & $+0{,}6$ \\
+32 nghìn & \textbf{69,9} & \textbf{69,9} & $0{,}0$ & \textbf{73,4} & 72,9 & $+0{,}5$ \\
+98 nghìn & 69,5 & 69,7 & $-0{,}2$ & 73,0 & \textbf{73,2} & $-0{,}2$ \\
+307 nghìn & -- & -- & -- & 71,6 & 72,6 & $-1{,}0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng cho thấy ba điều:
+\begin{itemize}
+  \item \emph{Batch nhỏ, sigmoid hơn rõ.} Với batch từ 512 đến 2 nghìn, sigmoid cao hơn 2,8 đến 4,1 điểm.
+  \item \emph{Batch lớn, hai hàm gần như ngang nhau.} Ở batch 32 nghìn, chênh lệch là 0,0 đến 0,5 điểm; từ 98 nghìn trở lên, softmax còn nhỉnh hơn. Khi lặp lại năm lần ở 32 nghìn và 3 tỷ mẫu, softmax đạt $69{,}9 \pm 0{,}1$ và sigmoid đạt $70{,}1 \pm 0{,}2$~\cite{zhai2023siglip}.
+  \item \emph{So hai điểm cao nhất, sigmoid chỉ hơn 0,2 điểm} (73,4 so với 73,2), nhưng đạt được ở batch 32 nghìn thay vì 98 nghìn.
+\end{itemize}
+
+\subsection{Phân rã mức chênh lệch 7,9 điểm}
+\label{subsec:c3-phanra}
+
+CLIP gốc cũng được huấn luyện với batch 32.768~\cite{radford2021clip}, đúng vùng mà hai hàm mất mát gần ngang nhau. Ghép các kết quả cùng cỡ B/16 với 196 mảnh, có thể đi từ CLIP gốc đến SigLIP phát hành qua ba chặng (Bảng~\ref{tab:c3-phanra}).
+
+\begin{table}[!htbp]
+\centering
+\caption[Phân rã mức tăng từ CLIP đến SigLIP trên ImageNet]{Phân rã mức tăng độ chính xác zero-shot (\%) trên ImageNet từ CLIP đến SigLIP, cỡ B/16 với 196 mảnh. Nguồn: nhóm ghép từ Bảng~3 và Bảng~5 của Zhai và cộng sự~\cite{zhai2023siglip}; thông tin huấn luyện của CLIP lấy từ~\cite{radford2021clip}.}
+\label{tab:c3-phanra}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.0cm}cc>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Dữ liệu, số mẫu đã học} & \textbf{ImageNet} & \textbf{Tăng} & \textbf{Yếu tố thay đổi} \\
+\midrule
+CLIP gốc (softmax) & WIT, 12,8 tỷ & 68,3 & & \\
+CLIP (WebLI) (softmax) & WebLI, 9 tỷ & 72,9 & $+4{,}6$ & Dữ liệu và công thức huấn luyện \\
+SigLIP đối chứng (sigmoid) & WebLI, 9 tỷ & 73,4 & $+0{,}5$ & \textbf{Chỉ hàm mất mát} \\
+SigLIP phát hành (sigmoid) & WebLI, 40 tỷ và 5 tỷ & 76,2 & $+2{,}8$ & Học lâu hơn, văn bản dài hơn \\
+\midrule
+\multicolumn{3}{@{}l}{Tổng mức tăng} & $+7{,}9$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hàm mất mát chỉ đóng góp 0,5 trong 7,9 điểm, khoảng 6\%. Phần còn lại, 7,4 điểm, đến từ dữ liệu và cách huấn luyện. Đáng chú ý, CLIP gốc đã học 400 triệu cặp trong 32 epoch, tức khoảng 12,8 tỷ lượt mẫu, nhiều hơn mức 9 tỷ của CLIP (WebLI). Mức tăng 4,6 điểm ở chặng đầu vì vậy không phải do mô hình được học nhiều lượt hơn.
+
+Phép phân rã này có ba giới hạn:
+\begin{itemize}
+  \item Chặng đầu không chỉ đổi dữ liệu. CLIP gốc còn khác ở bộ tách từ, độ dài văn bản tối đa (76 so với 16 token), cỡ bộ mã hóa văn bản và bộ tối ưu. Bài gốc không tách riêng từng yếu tố, nên 4,6 điểm là ảnh hưởng gộp.
+  \item Bài gốc không nêu số cặp tiếng Anh lấy từ WebLI, nên không thể nói chính xác dữ liệu lớn hơn bao nhiêu lần, cũng không tách được quy mô với chất lượng dữ liệu.
+  \item Đóng góp của từng yếu tố phụ thuộc vào batch: con số 0,5 điểm chỉ đúng ở batch 32 nghìn.
+\end{itemize}
+
+\subsection{Vai trò thật sự của hàm sigmoid}
+\label{subsec:c3-vaitro}
+
+Giá trị chính của sigmoid là \emph{hiệu quả huấn luyện}, không phải điểm số ở quy mô lớn. Với cùng bốn chip TPU-v4 và mô hình cỡ Base, SigLIP chạy được batch 4096 còn CLIP chỉ được 2048~\cite{zhai2023siglip}. Tra vào cột 3 tỷ mẫu của Bảng~\ref{tab:c3-loss}, đó là 65,3 so với 59,3, tức chênh 6,0 điểm trên cùng phần cứng: 2,8 điểm do đổi hàm mất mát ở cùng batch, và 3,2 điểm do batch tăng gấp đôi (nhóm tự tính). Như vậy, khi tài nguyên hạn chế, hàm mất mát tạo ra khác biệt lớn; khi tài nguyên dồi dào, khác biệt này gần như biến mất.
+
+Sigmoid còn bền hơn với dữ liệu nhiễu. Khi tác giả cố ý làm hỏng ảnh, văn bản hoặc ghép sai cặp với xác suất tăng dần, mô hình dùng sigmoid luôn giữ được lợi thế so với softmax~\cite{zhai2023siglip}. Tính chất này hữu ích với dữ liệu web, vốn có nhiều cặp ghép sai.
+
+\paragraph{Kết luận.} Trên benchmark, SigLIP phát hành cao hơn CLIP chủ yếu nhờ dữ liệu WebLI cùng công thức huấn luyện mới và thời gian học dài hơn. Hàm sigmoid đóng góp trực tiếp rất ít ở batch lớn, nhưng làm cho việc huấn luyện rẻ hơn, đơn giản hơn và tốt hơn rõ rệt ở batch nhỏ.
+
+% ------------------------------------------------------------
+\section{Bước 5: Thích nghi sang y khoa với MedSigLIP}
+\label{sec:c3-online}
+
+MedSigLIP~\cite{sellergren2026natmed,sellergren2025medgemma} là SigLIP-400M được tinh chỉnh trên dữ liệu y khoa và dùng chung cho nhiều chuyên khoa. Kiến trúc hai bộ mã hóa giữ nguyên như Mục~\ref{subsec:c3-kientruc}; thay đổi nằm ở dữ liệu và độ phân giải (Hình~\ref{fig:c3-pipeline}). Với mảnh $14 \times 14$, ảnh 896$\times$896 ứng với 4096 mảnh, còn ảnh 448$\times$448 ứng với 1024 mảnh (nhóm tự tính).
+
+\begin{figure}[!htbp]
 \centering
 \resizebox{\textwidth}{!}{\input{hinh/c3_pipeline}}
 \caption[Quy trình xây dựng và sử dụng MedSigLIP]{Quy trình xây dựng và sử dụng MedSigLIP. (a) Tạo cặp ảnh-văn bản. (b) Trộn dữ liệu y khoa vào dữ liệu gốc (chữ đỏ), khác biệt chính so với SigLIP; ma trận chỉ minh họa nguyên tắc học tương phản, vì bài gốc không nêu rõ hàm mất mát khi tinh chỉnh. (c) Hai cách sử dụng. Nguồn: nhóm tổng hợp từ~\cite{sellergren2026natmed,sellergren2025medgemma,yang2024medgemini}; ảnh X-quang minh họa lấy từ~\cite{sellergren2025medgemma}.}
 \label{fig:c3-pipeline}
 \end{figure}
 
-% ------------------------------------------------------------
-\section{Giai đoạn offline: chuẩn bị dữ liệu}
+\subsection{Dữ liệu y khoa}
 \label{sec:c3-offline}
 
 \paragraph{Nguồn dữ liệu.} Dữ liệu tinh chỉnh gồm hơn 33 triệu cặp ảnh-văn bản: khoảng 635 nghìn cặp thuộc nhiều loại ảnh y khoa và 32,6 triệu mảnh ảnh mô bệnh học (Hình~\ref{fig:c3-data})~\cite{sellergren2025medgemma}. Các tập dữ liệu trải trên bốn nhóm: chẩn đoán hình ảnh (X-quang ngực MIMIC-CXR, X-quang khớp gối, lát cắt CT và MRI), mô bệnh học, da liễu và nhãn khoa (ảnh đáy mắt EyePACS), cùng ảnh y khoa từ bài báo (PMC). Quy trình dữ liệu bám sát Med-Gemini~\cite{yang2024medgemini}; so với Med-Gemini, MedGemma bổ sung thêm 184.852 ảnh đáy mắt, 51.049 ảnh da liễu thuộc 210 bệnh, cùng 54.573 lát cắt CT và 47.622 lát cắt MRI~\cite{sellergren2026natmed}. Số lượng mẫu không phản ánh tỷ trọng khi huấn luyện: mảnh mô bệnh học được lấy mẫu thưa, nên trong phần dữ liệu y khoa, chẩn đoán hình ảnh chiếm 60,95\%, nhãn khoa 28,7\%, PMC 6,05\%, còn mô bệnh học và da liễu mỗi loại chỉ 2,15\%~\cite{sellergren2026natmed}.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/hinh_3_medgemma_t1.png}
 \caption[Dữ liệu ảnh y khoa dùng để huấn luyện MedGemma và MedSigLIP]{Dữ liệu ảnh y khoa dùng để huấn luyện MedGemma. Các tập có nhãn ``Vision'' ở cột \emph{Training stages} được dùng để tinh chỉnh bộ mã hóa ảnh, tức để tạo ra MedSigLIP. Nguồn: Sellergren và cộng sự~\cite{sellergren2025medgemma}, Bảng~1 (trích các dòng dữ liệu ảnh).}
@@ -35,85 +363,45 @@ MedSigLIP~\cite{sellergren2026natmed,sellergren2025medgemma} là bộ mã hóa �
 
 \paragraph{Tiền xử lý ảnh.} Ảnh được đệm để giữ tỷ lệ khung rồi đưa về 896$\times$896, giá trị điểm ảnh chuẩn hóa về $[-1, 1]$~\cite{sellergren2026natmed,yang2024medgemini}. Riêng ảnh CT được chiếu qua ba cửa sổ hiển thị đặt sẵn rồi ghép vào ba kênh RGB, để làm nổi bật đồng thời ba nhóm mô: (1) xương và phổi, độ rộng cửa sổ 2250, mức cửa sổ $-100$; (2) mô mềm, 350 và 40; (3) não, 80 và 40~\cite{sellergren2026natmed}.
 
-% ------------------------------------------------------------
-\section{Giai đoạn online: huấn luyện và suy luận}
-\label{sec:c3-online}
-
-\subsection{Kiến trúc hai tháp}
-\label{subsec:c3-kientruc}
-
-MedSigLIP giữ nguyên kiến trúc của SigLIP-400M~\cite{sellergren2026natmed}. Bộ mã hóa ảnh (Bước~2) là SoViT-400m/14, một ViT có hình dạng được tối ưu theo ngân sách tính toán~\cite{alabdulmohsin2023sovit,zhai2023siglip}; bộ mã hóa văn bản (Bước~3) là Transformer của SigLIP. Cả hai cho ra vector được chuẩn hóa $x_i$, $y_j$ như \eqref{eq:embedding}. Với mảnh ảnh $14 \times 14$, ảnh 896$\times$896 tương ứng $64 \times 64 = 4096$ mảnh, còn ảnh 448$\times$448 tương ứng $32 \times 32 = 1024$ mảnh (nhóm tự tính).
-
-\subsection{Hàm mất mát sigmoid}
-\label{subsec:c3-loss}
-
-CLIP căn chỉnh hai tháp bằng hàm mất mát softmax trên một batch $\mathcal{B}$~\cite{zhai2023siglip}:
-\begin{equation}
-  \mathcal{L}_{\text{softmax}} = -\frac{1}{2|\mathcal{B}|} \sum_{i=1}^{|\mathcal{B}|} \left(
-    \log \frac{e^{t\, x_i \cdot y_i}}{\sum_{j=1}^{|\mathcal{B}|} e^{t\, x_i \cdot y_j}}
-    +
-    \log \frac{e^{t\, x_i \cdot y_i}}{\sum_{j=1}^{|\mathcal{B}|} e^{t\, x_j \cdot y_i}}
-  \right).
-  \label{eq:softmax-loss}
-\end{equation}
-Mẫu số chuẩn hóa trên toàn batch, và phải tính hai lần (theo ảnh và theo văn bản). Khi batch được chia cho nhiều thiết bị, mọi embedding phải được thu thập về và ma trận tương đồng $|\mathcal{B}| \times |\mathcal{B}|$ phải nằm trọn trong bộ nhớ.
-
-SigLIP thay bằng bài toán phân loại nhị phân trên từng tổ hợp ảnh-văn bản~\cite{zhai2023siglip}:
-\begin{equation}
-  \mathcal{L}_{\text{sigmoid}} = -\frac{1}{|\mathcal{B}|} \sum_{i=1}^{|\mathcal{B}|} \sum_{j=1}^{|\mathcal{B}|} \log \sigma\big( z_{ij} ( t\, x_i \cdot y_j + b ) \big),
-  \label{eq:sigmoid-loss}
-\end{equation}
-trong đó $\sigma$ là hàm sigmoid, $z_{ij} = 1$ nếu $i = j$ (cặp dương) và $z_{ij} = -1$ nếu $i \neq j$ (cặp âm), $t = e^{t'}$ là nhiệt độ và $b$ là độ lệch, cả hai đều được học. Vì cặp âm chiếm $|\mathcal{B}|^2 - |\mathcal{B}|$ trong $|\mathcal{B}|^2$ tổ hợp, SigLIP khởi tạo $t' = \log 10$ và $b = -10$ để mô hình ban đầu dự đoán ``không khớp'' cho mọi tổ hợp, tránh các bước cập nhật quá lớn lúc đầu\footnote{Công thức trong bài gốc viết $\log \frac{1}{1 + e^{z_{ij}(-t\, x_i \cdot y_j + b)}}$, nhưng mã giả của cùng bài tính \texttt{logits = dot(zimg, ztxt.T) * t + b}. Chỉ dạng sau khớp với khởi tạo $b = -10$, nên báo cáo dùng dạng \eqref{eq:sigmoid-loss}.}.
-
-Mỗi số hạng của \eqref{eq:sigmoid-loss} chỉ phụ thuộc vào một tổ hợp, nên không còn mẫu số toàn batch và chỉ cần tính một lượt. Batch có thể được xử lý theo từng khối trên mỗi thiết bị, nên bộ nhớ đỉnh giảm từ $|\mathcal{B}|^2$ xuống $b^2$, với $b$ là batch trên mỗi thiết bị~\cite{zhai2023siglip}. Hình~\ref{fig:sigmoid-example} minh họa cách tính trên bốn cặp: cặp âm $(T_1, I_3)$ có độ tương đồng $0{,}81$, logit $11{,}57$, bị phạt $11{,}57$, trong khi các tổ hợp đã được đánh giá đúng gần như không bị phạt. Về hiệu quả, sigmoid vượt softmax rõ rệt khi batch nhỏ hơn 16 nghìn, và cả hai bão hòa quanh 32 nghìn; trên 4 chip TPUv4, SigLIP chạy được batch 4096 trong khi CLIP chỉ chạy được 2048~\cite{zhai2023siglip}.
-
-\begin{figure}[htbp]
-  \centering
-  \resizebox{\linewidth}{!}{\input{hinh/c3_sigmoid}}
-  \caption[Ví dụ tính hàm mất mát sigmoid]{Ví dụ tính \eqref{eq:sigmoid-loss} trên bốn cặp ảnh-văn bản với $t = 14{,}28$ và $b = 0$ (chọn để dễ tính, không phải giá trị khởi tạo của SigLIP). Viền xanh đánh dấu cặp dương; ô càng đỏ, mức phạt càng lớn. Nhóm tự vẽ.}
-  \label{fig:sigmoid-example}
-\end{figure}
-
-\subsection{Thích nghi miền y khoa}
+\subsection{Tinh chỉnh trên dữ liệu trộn}
 \label{subsec:c3-thichnghi}
 
-Đây là bước tạo ra MedSigLIP (Bước~5). Bộ mã hóa SigLIP-400M được tinh chỉnh trên dữ liệu y khoa ở Mục~\ref{sec:c3-offline}. Điểm then chốt là dữ liệu gốc của SigLIP như WebLI \emph{vẫn được giữ lại}, còn dữ liệu y khoa chỉ chiếm 2\% hỗn hợp huấn luyện, nhằm ``giữ hiệu năng sẵn có của SigLIP''~\cite{sellergren2026natmed}. Cách trộn này hướng tới việc học thêm đặc trưng y khoa mà không đánh đổi năng lực trên ảnh tự nhiên; theo nhận định của nhóm, đây là lời giải cho hiện tượng quên thảm họa mà BiomedCLIP đã cảnh báo~\cite{zhang2025biomedclip}.
+Bộ mã hóa SigLIP-400M được tinh chỉnh trên dữ liệu y khoa ở Mục~\ref{sec:c3-offline}. Điểm then chốt là dữ liệu gốc của SigLIP như WebLI \emph{vẫn được giữ lại}, còn dữ liệu y khoa chỉ chiếm 2\% hỗn hợp huấn luyện, nhằm ``giữ hiệu năng sẵn có của SigLIP''~\cite{sellergren2026natmed}. Cách trộn này hướng tới việc học thêm đặc trưng y khoa mà không đánh đổi năng lực trên ảnh tự nhiên; theo nhận định của nhóm, đây là lời giải cho hiện tượng quên thảm họa mà BiomedCLIP đã cảnh báo~\cite{zhang2025biomedclip}.
 
 Bên trong phần 2\% này, quy mô các tập chênh lệch rất lớn, nên trọng số lấy mẫu được chọn bằng một quy trình lặp theo kết quả kiểm định~\cite{sellergren2026natmed}. Trọng số ban đầu tỷ lệ với số mẫu của mỗi tập. Sau mỗi lượt huấn luyện, đường kiểm định được theo dõi trên năm tác vụ: phân loại X-quang ngực, mảnh mô bệnh học, bệnh võng mạc đái tháo đường, bệnh da, và zero-shot trên ImageNet để canh năng lực tổng quát. Tập nào bị quá khớp thì giảm trọng số về đúng lượng mẫu đã thấy tại thời điểm đạt đỉnh; tập nào vẫn còn cải thiện ở cuối thì nhân đôi trọng số. Quy trình dừng khi mọi chuyên khoa cùng đạt đỉnh vào cuối quá trình huấn luyện. Tỷ lệ cuối cùng chính là phân bố đã nêu ở Mục~\ref{sec:c3-offline}.
 
 Mô hình được huấn luyện ở 896$\times$896 để dùng chung với MedGemma. Do nhiều tác vụ y khoa vẫn đạt kết quả tốt ở 448$\times$448, bản MedSigLIP phát hành dùng độ phân giải này: trọng số giữ nguyên, chỉ lấy mẫu thưa positional embedding để khớp với số mảnh ít hơn~\cite{sellergren2026natmed}. Cả báo cáo kỹ thuật lẫn bản công bố trên Nature Medicine đều không nêu rõ hàm mất mát dùng khi tinh chỉnh; vì việc tinh chỉnh tiếp tục trên hỗn hợp có WebLI với cùng kiến trúc, nhóm cho rằng nhiều khả năng đó vẫn là \eqref{eq:sigmoid-loss}, nhưng đây là nhận định của nhóm.
 
-\subsection{Suy luận phân loại}
+\subsection{Cách sử dụng}
 \label{subsec:c3-suyluan}
 
-MedSigLIP được dùng theo hai cách (Bước~6)~\cite{sellergren2026natmed}.
+MedSigLIP được dùng theo hai cách~\cite{sellergren2026natmed}.
 \begin{itemize}
   \item \emph{Zero-shot.} Mỗi lớp $k$ được mô tả bằng một hoặc nhiều prompt $T_{k,1}, \dots, T_{k,M_k}$; embedding của các prompt được lấy trung bình thành $\bar{y}_k = \frac{1}{M_k} \sum_m g(T_{k,m})$. Điểm của lớp $k$ là độ tương đồng cosine giữa $x$ và $\bar{y}_k$, sau đó softmax được áp dụng trên các lớp để ra xác suất, như \eqref{eq:zeroshot}. Với da liễu, prompt chính là tên bệnh.
   \item \emph{Linear probe.} Chỉ dùng bộ mã hóa ảnh: embedding ảnh của tập huấn luyện được dùng để học một hồi quy logistic (bộ giải SAGA), siêu tham số chọn trên tập kiểm định.
 \end{itemize}
 
-% ------------------------------------------------------------
-\section{Kết quả}
+\subsection{Kết quả trên ảnh y khoa}
 \label{sec:c3-ketqua}
 
-MedSigLIP được đánh giá trên bốn chuyên khoa bằng AUC (Bước~7); với bài toán nhiều lớp, AUC được tính theo kiểu một lớp so với phần còn lại. Mô hình đối chứng là các mô hình chuyên biệt của Google: CXR Foundation (dựa trên ELIXR~\cite{xu2023elixr}), Derm Foundation và Path Foundation~\cite{sellergren2026natmed}.
+MedSigLIP được đánh giá trên bốn chuyên khoa bằng AUC; với bài toán nhiều lớp, AUC được tính theo kiểu một lớp so với phần còn lại. Mô hình đối chứng là các mô hình chuyên biệt của Google: CXR Foundation (dựa trên ELIXR~\cite{xu2023elixr}), Derm Foundation và Path Foundation~\cite{sellergren2026natmed}.
 
 \paragraph{X-quang ngực.} Trên 13 dấu hiệu của tập kiểm tra CheXpert (Hình~\ref{fig:c3-t16}), AUC zero-shot trung bình của MedSigLIP là 0,844, cao hơn CXR Foundation (0,824) dù chỉ dùng ảnh 448$\times$448 so với 1280$\times$1280. Mức tăng rõ nhất ở gãy xương (0,708 so với 0,637), một dấu hiệu vốn khó phát hiện. MedSigLIP vẫn thua ở một số dấu hiệu như ``pleural other'' (0,650 so với 0,729) và thiết bị hỗ trợ (0,852 so với 0,894). Với linear probe trên 7 dấu hiệu của CheXpert và CXR14, MedSigLIP cho kết quả tốt khi tập huấn luyện có từ 512 ảnh trở lên.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.9\textwidth]{figures/hinh_3_medgemma_t16.png}
 \caption[AUC zero-shot trên X-quang ngực của MedSigLIP]{AUC zero-shot trên 13 dấu hiệu X-quang ngực của MedSigLIP và CXR Foundation (HAI-DEF, dựa trên ELIXR). Nguồn: Sellergren và cộng sự~\cite{sellergren2025medgemma}, Bảng~16.}
 \label{fig:c3-t16}
 \end{figure}
 
-\paragraph{Da liễu, nhãn khoa và mô bệnh học.} Kết quả ở Hình~\ref{fig:c3-t15}. Trên 79 bệnh da, zero-shot của MedSigLIP (0,851) đã vượt Derm Foundation dùng linear probe (0,843), và linear probe của MedSigLIP đạt 0,881. Với phân loại 5 mức bệnh võng mạc đái tháo đường, linear probe (0,857) cao hơn zero-shot (0,759) 9,8\%; chưa có mô hình chuyên biệt để so sánh. Trên 8 tác vụ mô bệnh học, MedSigLIP đạt trung bình 0,870 (zero-shot) và 0,878 (linear probe), vẫn thấp hơn Path Foundation (0,897). Khi so với các bộ mã hóa chuyên cho mô bệnh học (H-optimus-0, UNI, Virchow2) trên bốn tập công khai, MedSigLIP không dẫn đầu ở tập nào và thấp nhất ở PatchCamelyon (0,878 so với 0,937--0,943) và CRC-100k (0,940 so với 0,944--0,967)~\cite{sellergren2026natmed}.
+\paragraph{Da liễu, nhãn khoa và mô bệnh học.} Kết quả ở Hình~\ref{fig:c3-t15}. Trên 79 bệnh da, zero-shot của MedSigLIP (0,851) đã vượt Derm Foundation dùng linear probe (0,843), và linear probe của MedSigLIP đạt 0,881. Với phân loại 5 mức bệnh võng mạc đái tháo đường, linear probe (0,857) cao hơn zero-shot (0,759) 0,098 AUC; chưa có mô hình chuyên biệt để so sánh. Trên 8 tác vụ mô bệnh học, MedSigLIP đạt trung bình 0,870 (zero-shot) và 0,878 (linear probe), vẫn thấp hơn Path Foundation (0,897). Khi so với các bộ mã hóa chuyên cho mô bệnh học (H-optimus-0, UNI, Virchow2) trên bốn tập công khai, MedSigLIP không dẫn đầu ở tập nào và thấp nhất ở PatchCamelyon (0,878 so với 0,937--0,943) và CRC-100k (0,940 so với 0,944--0,967)~\cite{sellergren2026natmed}.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/hinh_3_medgemma_t15.png}
 \caption[AUC của MedSigLIP trên da liễu, nhãn khoa và mô bệnh học]{AUC của MedSigLIP trên da liễu, nhãn khoa và mô bệnh học, so với Derm Foundation và Path Foundation (HAI-DEF). Nguồn: Sellergren và cộng sự~\cite{sellergren2025medgemma}, Bảng~15.}
 \label{fig:c3-t15}
 \end{figure}
 
-\paragraph{Nhận xét.} Một mô hình duy nhất đạt mức ngang hoặc vượt các mô hình chuyên biệt cho từng chuyên khoa, kể cả khi chỉ dùng zero-shot so với linear probe của mô hình chuyên biệt. Ngoại lệ là mô bệnh học, nơi các mô hình chuyên biệt vẫn tốt hơn; nhóm tác giả cũng thừa nhận đây là hướng cần cải thiện~\cite{sellergren2026natmed}. Theo nhận định của nhóm, điều này phù hợp với việc mô bệnh học chỉ chiếm 2,15\% phần dữ liệu y khoa khi tinh chỉnh. Hạn chế của kết quả gốc là không so sánh trực tiếp MedSigLIP với SigLIP-400M ban đầu, nên chưa đo được riêng phần đóng góp của bước thích nghi miền. Chương~4 thực hiện phép so sánh này.
+\paragraph{Nhận xét.} Một mô hình duy nhất đạt mức ngang hoặc vượt các mô hình chuyên biệt cho từng chuyên khoa, kể cả khi chỉ dùng zero-shot so với linear probe của mô hình chuyên biệt. Ngoại lệ là mô bệnh học, nơi các mô hình chuyên biệt vẫn tốt hơn; nhóm tác giả cũng thừa nhận đây là hướng cần cải thiện~\cite{sellergren2026natmed}. Theo nhận định của nhóm, điều này phù hợp với việc mô bệnh học chỉ chiếm 2,15\% phần dữ liệu y khoa khi tinh chỉnh. Hạn chế của kết quả gốc là không so sánh trực tiếp MedSigLIP với SigLIP-400M ban đầu, nên chưa đo được riêng phần đóng góp của bước thích nghi miền. Chương~\ref{chap:experiment} thực hiện phép so sánh này.
