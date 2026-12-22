@@ -1,0 +1,37 @@
+% Style dùng chung cho các hình nhóm tự vẽ (chữ không chân, màu nhạt cố định theo vai trò)
+\definecolor{cImg}{HTML}{FBE3D4}\definecolor{cImgD}{HTML}{C8713A}% nhánh ảnh
+\definecolor{cTxt}{HTML}{D6E6F2}\definecolor{cTxtD}{HTML}{3E7CA6}% nhánh văn bản
+\definecolor{cMed}{HTML}{DDEEDD}\definecolor{cMedD}{HTML}{4B8B5A}% y khoa
+\definecolor{cKey}{HTML}{B5304A}% điểm nhấn
+\definecolor{cInk}{HTML}{333333}\definecolor{cMute}{HTML}{8A8A8A}\definecolor{cLine}{HTML}{BDBDBD}
+\definecolor{cGry}{HTML}{E6E6E6}
+\newcommand{\hinhfont}{\fontfamily{qhv}\selectfont}
+\tikzset{
+  hinh/.style={execute at begin picture={% cỡ chữ cố định, không phụ thuộc cỡ chữ thân bài
+      \def\baselinestretch{1}%
+      \def\small{\fontsize{9}{11}\selectfont}%
+      \def\footnotesize{\fontsize{8}{9.6}\selectfont}%
+      \def\scriptsize{\fontsize{7}{8.2}\selectfont}},
+    font=\hinhfont\footnotesize, text=cInk, line join=round},
+  panel/.style={draw=cLine, dashed, line width=0.8pt, rounded corners=7pt},
+  ptag/.style={font=\hinhfont\small\bfseries, anchor=north west, inner sep=0pt},
+  ptitle/.style={font=\hinhfont\footnotesize\bfseries, anchor=north west, inner sep=0pt},
+  flow/.style={-{Stealth[length=2.1mm,width=1.8mm]}, draw=black!60, line width=0.9pt, rounded corners=3pt},
+  card/.style={draw=#1, fill=white, line width=0.8pt, rounded corners=3pt, align=center, inner sep=4pt},
+  card/.default=black!55,
+  note/.style={font=\hinhfont\scriptsize, text=black!60, align=center, inner sep=1pt},
+  tok/.style={draw=black!55, line width=0.5pt, rounded corners=1pt, minimum size=2.6mm, inner sep=0pt},
+  pics/db/.style={code={
+    \draw[fill=#1, draw=black!60, line width=0.6pt] (-0.32,0.28) -- (-0.32,-0.28) arc[start angle=180,end angle=360,x radius=0.32,y radius=0.11] -- (0.32,0.28);
+    \draw[fill=#1!60!white, draw=black!60, line width=0.6pt] (0,0.28) ellipse[x radius=0.32,y radius=0.11];
+    \draw[draw=black!60, line width=0.5pt] (-0.32,0.09) arc[start angle=180,end angle=360,x radius=0.32,y radius=0.11];
+    \draw[draw=black!60, line width=0.5pt] (-0.32,-0.10) arc[start angle=180,end angle=360,x radius=0.32,y radius=0.11];}},
+  pics/sheet/.style={code={
+    \foreach \o in {0.12,0.06,0} \draw[fill=white, draw=black!55, line width=0.5pt, rounded corners=1pt] (-0.36+\o,-0.46+\o) rectangle (0.36+\o,0.46+\o);
+    \foreach \y/\w in {0.3/0.5,0.15/0.42,0/0.5,-0.15/0.35,-0.3/0.46} \draw[cTxtD!70, line width=1.1pt] (-0.26,\y) -- ++(\w,0);}},
+  pics/xray/.style={code={
+    \foreach \o in {0.14,0.07} \draw[fill=black!25, draw=black!55, line width=0.4pt] (-0.48+\o,-0.48+\o) rectangle (0.48+\o,0.48+\o);
+    \begin{scope}\clip (-0.48,-0.48) rectangle (0.48,0.48);
+      \node[inner sep=0pt] at (0,0) {\includegraphics[height=1.0cm]{figures/hinh_1_0a_cxr_medgemma.png}};\end{scope}
+    \draw[black!60, line width=0.5pt] (-0.48,-0.48) rectangle (0.48,0.48);}},
+}

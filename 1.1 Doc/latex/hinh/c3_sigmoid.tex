@@ -1,0 +1,20 @@
+\begin{tikzpicture}[hinh, x=0.92cm, y=0.72cm,
+  c/.style={minimum width=0.92cm, minimum height=0.72cm, inner sep=0pt, draw=cLine, line width=0.5pt, font=\hinhfont\scriptsize},
+  h/.style={font=\footnotesize, inner sep=1pt}]
+\newcommand{\Mat}[4]{% x0, tieu de, ghi chu, du lieu r/c/gia tri/muc do
+  \begin{scope}[shift={(#1,0)}]
+  \node[font=\hinhfont\footnotesize\bfseries, anchor=base] at (1.5,2.0) {#2};
+  \node[font=\footnotesize, anchor=base] at (1.5,1.35) {#3};
+  \foreach \zkk in {1,...,4}{ \node[h, text=cImgD] at (\zkk-1,0.75) {$I_{\zkk}$}; \node[h, text=cTxtD, anchor=east] at (-0.6,1-\zkk) {$T_{\zkk}$};}
+  \foreach \zrr/\zkk/\zvv/\zss in {#4} \node[c, fill=cKey!\zss!white] at (\zkk-1,1-\zrr) {$\zvv$};
+  \foreach \zkk in {0,...,3} \draw[cMedD, line width=1.3pt] (\zkk-0.5,-\zkk-0.5) rectangle ++(1,1);
+  \end{scope}}
+\Mat{0}{Độ tương đồng}{$s_{ij}$}{1/1/0{,}86/0,1/2/-0{,}77/0,1/3/0{,}81/0,1/4/0{,}42/0,2/1/-0{,}41/0,2/2/-0{,}54/0,2/3/0{,}82/0,2/4/0{,}42/0,3/1/0{,}25/0,3/2/0{,}71/0,3/3/0{,}22/0,3/4/-0{,}12/0,4/1/-0{,}86/0,4/2/0{,}77/0,4/3/-0{,}91/0,4/4/0{,}56/0}
+\Mat{5.35}{Logit}{$t\,s_{ij}+b$}{1/1/12{,}28/0,1/2/-11{,}00/0,1/3/11{,}57/0,1/4/6{,}00/0,2/1/-5{,}86/0,2/2/-7{,}71/0,2/3/11{,}71/0,2/4/6{,}00/0,3/1/3{,}57/0,3/2/10{,}14/0,3/3/3{,}14/0,3/4/-1{,}71/0,4/1/-12{,}28/0,4/2/11{,}00/0,4/3/-13{,}00/0,4/4/8{,}00/0}
+\Mat{10.7}{Nhãn}{$z_{ij}$}{1/1/+1/0,1/2/-1/0,1/3/-1/0,1/4/-1/0,2/1/-1/0,2/2/+1/0,2/3/-1/0,2/4/-1/0,3/1/-1/0,3/2/-1/0,3/3/+1/0,3/4/-1/0,4/1/-1/0,4/2/-1/0,4/3/-1/0,4/4/+1/0}
+\Mat{16.05}{Mức phạt}{$-\log\sigma\big(z_{ij}(t\,s_{ij}+b)\big)$}{1/1/\approx 0/0,1/2/\approx 0/0,1/3/11{,}57/50,1/4/6{,}00/25,2/1/\approx 0/0,2/2/7{,}71/33,2/3/11{,}71/50,2/4/6{,}00/25,3/1/3{,}60/15,3/2/10{,}14/43,3/3/0{,}04/0,3/4/0{,}17/1,4/1/\approx 0/0,4/2/11{,}00/47,4/3/\approx 0/0,4/4/\approx 0/0}
+\foreach \zxx/\zss in {4.05/\rightarrow,9.4/\times,14.75/\rightarrow} \node[text=black!60, font=\large] at (\zxx,-1.5) {$\zss$};
+\node[font=\hinhfont\scriptsize\bfseries, align=center] at (20.35,0.85) {Tổng\\hàng};
+\foreach \zvv [count=\zkk] in {17{,}57,25{,}43,13{,}95,11{,}00} \node[font=\scriptsize] at (20.35,1-\zkk) {$\zvv$};
+\node[font=\hinhfont\footnotesize, text=cKey, anchor=east] at (20.85,-4.25) {$\mathcal{L}$ = trung bình các tổng hàng = 16,99};
+\end{tikzpicture}%

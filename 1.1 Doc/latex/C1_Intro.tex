@@ -10,7 +10,7 @@
 \section{Bối cảnh chung}
 \label{sec:boicanh}
 
-Phân loại ảnh là bài toán gán một hoặc nhiều nhãn ngữ nghĩa cho ảnh đầu vào dựa trên nội dung thị giác của nó, thường thuộc một tập lớp xác định trước (closed-set). Đây là tác vụ cốt lõi của các hệ thống thị giác trong chẩn đoán ảnh y khoa, nông nghiệp thông minh và viễn thám \cite{li2022elevater,sellergren2025medgemma,mohanty2016plantvillage,helber2019eurosat} (Hình~\ref{fig:ungdung}). Với sự phát triển của các mô hình thị giác-ngôn ngữ (VLM) như CLIP \cite{radford2021clip}, tác vụ này đã mở rộng sang phân loại zero-shot trên không gian nhãn mở nhờ học tương phản, nhưng vẫn gặp nút thắt về chi phí tính toán do chuẩn hóa Softmax toàn cục \cite{zhang2024vlmsurvey,zhai2023siglip}. SigLIP giải quyết hạn chế này bằng hàm mất mát Sigmoid tính độc lập trên từng cặp ảnh-văn bản, giúp quá trình học không gian biểu diễn chung trở nên nhẹ và hiệu quả hơn \cite{zhai2023siglip}. Tuy nhiên, khoảng cách miền (domain gap) lớn giữa ảnh tự nhiên và dữ liệu lâm sàng khiến các mô hình tổng quát khó đạt độ tin cậy cao khi áp dụng trực tiếp vào y tế \cite{zhao2025clipmed}. Kế thừa nền tảng từ SigLIP, MedSigLIP thực hiện chuyển giao tri thức sang miền y khoa bằng cách tiếp tục huấn luyện trên các cặp ảnh-văn bản y tế đa phương thức (X-quang ngực, da liễu, nhãn khoa, mô bệnh học, lát cắt CT và MRI), đồng thời kết hợp dữ liệu ảnh tự nhiên để duy trì khả năng biểu diễn tổng quát \cite{sellergren2025medgemma}. Nhờ cơ chế học và thích nghi miền này, MedSigLIP căn chỉnh hiệu quả đặc trưng thị giác chuyên sâu với thuật ngữ lâm sàng, tạo nền tảng hiệu quả cho phân loại zero-shot và thích nghi dữ liệu ít nhãn trong chẩn đoán hình ảnh \cite{sellergren2025medgemma}.
+Phân loại ảnh là bài toán gán một hoặc nhiều nhãn ngữ nghĩa cho ảnh đầu vào dựa trên nội dung thị giác của nó, thường thuộc một tập lớp xác định trước (closed-set). Đây là tác vụ cốt lõi của các hệ thống thị giác trong chẩn đoán ảnh y khoa, nông nghiệp thông minh và viễn thám \cite{li2022elevater,sellergren2025medgemma,mohanty2016plantvillage,helber2019eurosat} (Hình~\ref{fig:ungdung}). Bên cạnh cách học truyền thống từ ảnh gán nhãn, một hướng tiếp cận gần đây là dùng mô hình thị giác-ngôn ngữ (VLM), học trực tiếp từ các cặp ảnh-văn bản \cite{zhang2024vlmsurvey}. SigLIP \cite{zhai2023siglip} là một trong các mô hình tiêu biểu của hướng này và là nền tảng được báo cáo tập trung tìm hiểu.
 
 \begin{figure}[htbp]
   \centering
@@ -110,13 +110,7 @@ Phân loại zero-shot đặc biệt hữu ích trong y khoa, vì gán nhãn ả
 \end{itemize}
 Vì vậy, tiền huấn luyện riêng cho miền y khoa đem lại khác biệt rõ: khi nhận diện loại ảnh trên chín miền ảnh y khoa, BiomedCLIP \cite{zhang2025biomedclip} đạt độ chính xác 98,9\%, trong khi CLIP gốc chỉ đạt 86,3\% \cite{zhao2025clipmed}.
 
-MedSigLIP \cite{sellergren2025medgemma} đưa SigLIP sang miền y khoa với ba điểm nổi bật:
-\begin{itemize}
-  \item \textbf{Kế thừa thay vì học lại từ đầu.} Mô hình khởi tạo từ SigLIP-400M và được tinh chỉnh tiếp trên hơn 33 triệu cặp ảnh-văn bản y khoa, gồm X-quang ngực, ảnh da liễu, ảnh nhãn khoa, tiêu bản mô bệnh học và các lát cắt CT, MRI \cite{sellergren2025medgemma}.
-  \item \textbf{Không đánh mất năng lực tổng quát.} Dữ liệu huấn luyện gốc của SigLIP được giữ lại, dữ liệu y khoa chỉ được trộn với trọng số 2\% \cite{sellergren2025medgemma}.
-  \item \textbf{Một bộ mã hóa cho nhiều chuyên khoa.} Trên X-quang ngực, phân loại zero-shot của MedSigLIP cho AUC trung bình cao hơn 2,0\% so với mô hình chuyên biệt CXR Foundation, và cao hơn 7,1\% với dấu hiệu gãy xương, dù ảnh đầu vào chỉ 448$\times$448 so với 1280$\times$1280. Trên da liễu, zero-shot của MedSigLIP (AUC 0,851) đã vượt linear probe của Derm Foundation (0,843). Riêng mô bệnh học, mô hình chuyên biệt Path Foundation vẫn tốt hơn \cite{sellergren2025medgemma}.
-\end{itemize}
-Cách phân loại vẫn theo \eqref{eq:zeroshot}; chỉ cần thay câu mô tả bằng tên bệnh, chẳng hạn ``a chest X-ray showing pneumonia''.
+MedSigLIP \cite{sellergren2025medgemma} đưa SigLIP sang miền y khoa theo hướng kế thừa: thay vì học lại từ đầu, mô hình được tinh chỉnh từ SigLIP trên dữ liệu ảnh-văn bản của nhiều chuyên khoa, đồng thời giữ lại năng lực tổng quát đã có. Nhờ đó, một bộ mã hóa duy nhất có thể dùng chung cho nhiều loại ảnh y khoa. Phương pháp cụ thể được trình bày ở Chương~\ref{chap:method}. Cách phân loại vẫn theo \eqref{eq:zeroshot}; chỉ cần thay câu mô tả bằng tên bệnh, chẳng hạn ``a chest X-ray showing pneumonia''.
 
 Do đó, bài toán cốt lõi của báo cáo là phân loại ảnh y khoa khi dữ liệu có nhãn ít hoặc không có. Thay vì học bộ phân loại từ ảnh gán nhãn, mô hình so khớp biểu diễn của ảnh với biểu diễn văn bản của các lớp trong không gian chung do SigLIP và MedSigLIP học được, rồi chọn lớp theo \eqref{eq:zeroshot}.
 
@@ -138,7 +132,7 @@ Tiền huấn luyện trên cặp ảnh-văn bản đang dần thay thế tiền
   \item \textbf{Câu hỏi 2. Đưa không gian chung từ ảnh tự nhiên sang y khoa thế nào khi dữ liệu y khoa ít, mà không đánh mất năng lực sẵn có?}
   \begin{itemize}
     \item \emph{Vấn đề:} dữ liệu cặp ảnh-văn bản y khoa ít và khó thu thập do ràng buộc đạo đức \cite{zhao2025clipmed}, nên khó huấn luyện từ đầu.
-    \item \emph{Giải pháp của MedSigLIP:} tinh chỉnh SigLIP-400M trên dữ liệu y khoa, giữ lại dữ liệu gốc và chỉ trộn 2\% dữ liệu y khoa (Mục~\ref{subsec:ungdung}).
+    \item \emph{Giải pháp của MedSigLIP:} tinh chỉnh SigLIP-400M trên dữ liệu y khoa, giữ lại dữ liệu gốc và chỉ trộn 2\% dữ liệu y khoa (Mục~\ref{subsec:c3-thichnghi}).
     \item \emph{Ý nghĩa:} một bộ mã hóa duy nhất dùng được cho nhiều chuyên khoa và cạnh tranh được với các mô hình chuyên biệt \cite{sellergren2025medgemma}; riêng mô bệnh học, mô hình chuyên biệt vẫn tốt hơn ở một số tác vụ \cite{sellergren2026natmed}.
   \end{itemize}
 \end{itemize}
@@ -150,7 +144,7 @@ Chương~2 và Chương~3 lần lượt khảo sát và trình bày chi tiết l
 Không gian biểu diễn chung do MedSigLIP học được có thể dùng ngay cho nhiều tác vụ trong y khoa.
 
 \begin{itemize}
-  \item \textbf{Phân loại bệnh khi chưa có dữ liệu gán nhãn.} Khi cần nhận diện một dấu hiệu mới, bệnh viện chỉ cần viết câu mô tả cho từng lớp thay vì thu thập và gán nhãn ảnh; trên X-quang ngực, cách làm này của MedSigLIP đã vượt mô hình chuyên biệt (Mục~\ref{subsec:ungdung}). Hình~\ref{fig:app-zeroshot} minh họa với CheXzero, một mô hình cùng hướng.
+  \item \textbf{Phân loại bệnh khi chưa có dữ liệu gán nhãn.} Khi cần nhận diện một dấu hiệu mới, bệnh viện chỉ cần viết câu mô tả cho từng lớp thay vì thu thập và gán nhãn ảnh; trên X-quang ngực, cách làm này của MedSigLIP đã vượt mô hình chuyên biệt (Mục~\ref{sec:c3-ketqua}). Hình~\ref{fig:app-zeroshot} minh họa với CheXzero, một mô hình cùng hướng.
   \begin{figure}[H]
     \centering
     \includegraphics[width=0.58\linewidth]{figures/1a_zeroshot_chexzero_pipeline.png}

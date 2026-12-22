@@ -1,0 +1,22 @@
+\begin{tikzpicture}[hinh, x=1cm, y=1cm,
+  mc/.style={card=#1, text width=2.25cm, minimum height=1.35cm, inner sep=3pt},
+  yr/.style={font=\hinhfont\footnotesize\bfseries, text=black!65}]
+% truc thoi gian
+\draw[-{Stealth[length=2.4mm]}, black!45, line width=1pt] (0,2.05) -- (17,2.05);
+\foreach \x/\zyy in {1.7/2021,4.5/2022,7.3/2023,10.1/2024,14.3/2025}{
+  \fill[black!55] (\x,2.05) circle[radius=2.2pt]; \node[yr, anchor=south] at (\x,2.15) {\zyy};}
+% huong tong quat
+\draw[panel, fill=cTxt!25] (0,-1.05) rectangle (17,1.65);
+\node[ptitle, text=cTxtD] at (0.25,1.45) {Hướng tổng quát};
+\foreach \znn/\x/\ztt/\zdd in {clip/1.7/CLIP/{Softmax,\\400 triệu cặp web},lit/4.5/LiT/{Khóa\\bộ mã hóa ảnh},siglip2/14.3/SigLIP 2/{Thêm giải mã,\\tự chưng cất}}
+  \node[mc=cTxtD] (\znn) at (\x,0.05) {\textbf{\ztt}\\[1pt]{\scriptsize\zdd}};
+\node[mc=cKey, line width=1.4pt] (siglip) at (7.3,0.05) {\textbf{SigLIP}\\[1pt]{\scriptsize Sigmoid\\trên từng cặp}};
+\draw[flow] (clip) -- (lit); \draw[flow] (lit) -- (siglip); \draw[flow] (siglip) -- (siglip2);
+% huong y khoa
+\draw[panel, fill=cMed!35] (0,-4.45) rectangle (17,-2.0);
+\node[ptitle, text=cMedD] at (0.25,-2.2) {Hướng y khoa};
+\foreach \znn/\x/\ztt/\zdd in {chex/10.1/CheXagent/{X-quang ngực,\\tăng độ phân giải},conc/12.75/ConceptCLIP/{Căn chỉnh vùng\\ảnh với khái niệm},med/15.4/MedSigLIP/{Nhiều chuyên khoa,\\trộn 2\% y khoa}}
+  \node[mc=cMedD] (\znn) at (\x,-3.35) {\textbf{\ztt}\\[1pt]{\scriptsize\zdd}};
+\foreach \znn in {chex,conc,med} \draw[flow, draw=cKey] (siglip.south) -- (7.3,-1.52) -| (\znn.north);
+\node[note, text=cKey, anchor=east] at (7.1,-1.52) {khởi tạo bộ mã hóa ảnh};
+\end{tikzpicture}%

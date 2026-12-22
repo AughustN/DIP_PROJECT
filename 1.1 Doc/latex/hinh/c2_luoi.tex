@@ -1,0 +1,33 @@
+\begin{tikzpicture}[hinh, x=1cm, y=1cm,
+  hd/.style={align=center, font=\hinhfont\scriptsize\bfseries, text width=2.3cm},
+  nm/.style={align=left, font=\hinhfont\scriptsize, text width=2.1cm, anchor=west, inner sep=0pt},
+  cel/.style={align=center, font=\hinhfont\scriptsize, text width=2.2cm, minimum width=2.4cm, minimum height=0.98cm, inner sep=1pt, rounded corners=2pt},
+  chg/.style={cel, fill=#1}, same/.style={cel, text=cMute},
+  na/.style={cel, text=cMute, draw=cLine, dashed, font=\hinhfont\scriptsize\itshape}]
+\def\C#1{2.6+2.55*(#1)-2.55}
+\foreach \ztt/\zcc [count=\i] in {Dữ liệu/black!55,Mã hóa ảnh/cImgD,Mã hóa văn bản/cTxtD,Hàm căn chỉnh/cKey,Chiến lược\\huấn luyện/black!55,Cách dùng/black!55}{
+  \node[hd, text=\zcc, anchor=south] at ({\C{\i}},-0.42) {Bước \i\\\ztt};}
+\node[nm, font=\hinhfont\scriptsize\bfseries, anchor=south west] at (-1.15,-0.42) {Mô hình\\(kế thừa từ)};
+\draw[black!75, line width=0.9pt] (-1.2,-0.5) -- (16.6,-0.5);
+\newcommand{\Row}[3]{\node[nm] at (-1.15,#1) {\textbf{#2}\\\textcolor{cMute}{#3}};}
+\newcommand{\Cc}[4]{\node[chg=#3] at ({\C{#2}},#1) {#4};}
+\newcommand{\Cs}[3]{\node[same] at ({\C{#2}},#1) {#3};}
+\newcommand{\Cn}[2]{\node[na] at ({\C{#2}},#1) {không nêu rõ};}
+\colorlet{gD}{black!9}\colorlet{gL}{cKey!16}
+\Row{-1.1}{CLIP}{(mô hình gốc)}
+\Cs{-1.1}{1}{400 triệu cặp web}\Cs{-1.1}{2}{ResNet hoặc ViT}\Cs{-1.1}{3}{Transformer}\Cs{-1.1}{4}{Softmax đối xứng}\Cs{-1.1}{5}{Học từ đầu}\Cs{-1.1}{6}{Zero-shot}
+\Row{-2.2}{LiT}{(CLIP)}
+\Cc{-2.2}{1}{gD}{4 tỷ cặp alt-text}\Cc{-2.2}{2}{cImg}{ViT-g/14 đã học trên JFT-3B}\Cs{-2.2}{3}{Transformer}\Cs{-2.2}{4}{Softmax}\Cc{-2.2}{5}{gD}{Khóa nhánh ảnh}\Cs{-2.2}{6}{Zero-shot}
+\Row{-3.3}{SigLIP}{(CLIP, LiT)}
+\Cc{-3.3}{1}{gD}{WebLI, phần tiếng Anh}\Cc{-3.3}{2}{cImg}{ViT, thêm cỡ So-400m}\Cs{-3.3}{3}{Transformer}\Cc{-3.3}{4}{gL}{Sigmoid trên từng cặp}\Cc{-3.3}{5}{gD}{Chia khối theo thiết bị}\Cs{-3.3}{6}{Zero-shot}
+\Row{-4.4}{SigLIP 2}{(SigLIP)}
+\Cc{-4.4}{1}{gD}{WebLI, 109 ngôn ngữ}\Cs{-4.4}{2}{Như SigLIP}\Cc{-4.4}{3}{cTxt}{Tokenizer Gemma đa ngôn ngữ}\Cc{-4.4}{4}{gL}{Sigmoid, LocCa, tự chưng cất}\Cc{-4.4}{5}{gD}{Nhiều giai đoạn}\Cc{-4.4}{6}{gD}{Thêm đặc trưng từng vùng}
+\draw[cLine, line width=0.6pt] (-1.2,-5.0) -- (16.6,-5.0);
+\Row{-5.6}{CheXagent}{(SigLIP)}
+\Cc{-5.6}{1}{gD}{1,05 triệu cặp X-quang ngực}\Cc{-5.6}{2}{cImg}{SigLIP-Large, tăng lên 512}\Cn{-5.6}{3}\Cs{-5.6}{4}{Sigmoid}\Cc{-5.6}{5}{gD}{Huấn luyện tiếp, batch 512}\Cc{-5.6}{6}{gD}{Nối Phi-2 để hỏi đáp}
+\Row{-6.7}{ConceptCLIP}{(SigLIP)}
+\Cc{-6.7}{1}{gD}{23 triệu bộ ba từ PMC}\Cs{-6.7}{2}{SigLIP-400M}\Cc{-6.7}{3}{cTxt}{PubMedBERT}\Cc{-6.7}{4}{gL}{Sigmoid, thêm vùng ảnh-khái niệm}\Cc{-6.7}{5}{gD}{Toàn cục trước, cục bộ sau}\Cc{-6.7}{6}{gD}{Gộp điểm toàn ảnh và vùng}
+\Row{-7.8}{MedSigLIP}{(SigLIP)}
+\Cc{-7.8}{1}{gD}{33 triệu cặp y khoa và WebLI}\Cs{-7.8}{2}{SigLIP-400M}\Cs{-7.8}{3}{Như SigLIP-400M}\Cn{-7.8}{4}\Cc{-7.8}{5}{gD}{Tinh chỉnh, 2\% dữ liệu y khoa}\Cs{-7.8}{6}{Zero-shot,\\linear probe}
+\draw[black!75, line width=0.9pt] (-1.2,-8.42) -- (16.6,-8.42);
+\end{tikzpicture}%
