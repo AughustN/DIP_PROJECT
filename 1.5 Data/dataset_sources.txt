@@ -1,0 +1,49 @@
+# Danh sách nguồn dữ liệu Benchmark (MedSigLIP vs. SigLIP-400M)
+# Tổng dung lượng tải: ~32.76 GB (10 bộ dữ liệu / 12 tác vụ đánh giá)
+
+========================================================================
+1. NHÓM ẢNH THU NHỎ (28x28, .npz) - TỔNG ~60 MB
+========================================================================
+Nguồn chính (Hugging Face): https://huggingface.co/datasets/albertvillanova/medmnist-v2
+Trang chủ MedMNIST:        https://medmnist.com/
+
+- PneumoniaMNIST (~4.0 MB):
+  https://huggingface.co/datasets/albertvillanova/medmnist-v2/resolve/main/data/pneumoniamnist.npz
+
+- DermaMNIST (~18.8 MB):
+  https://huggingface.co/datasets/albertvillanova/medmnist-v2/resolve/main/data/dermamnist.npz
+
+- BloodMNIST (~33.8 MB):
+  https://huggingface.co/datasets/albertvillanova/medmnist-v2/resolve/main/data/bloodmnist.npz
+
+- RetinaMNIST (~3.1 MB):
+  https://huggingface.co/datasets/albertvillanova/medmnist-v2/resolve/main/data/retinamnist.npz
+
+========================================================================
+2. NHÓM ẢNH LÂM SÀNG ĐỘ PHÂN GIẢI CAO - TỔNG ~32.70 GB
+========================================================================
+
+- Kvasir-v2 (Nội soi tiêu hóa, 8 lớp - ~2.49 GB):
+  URL: https://www.kaggle.com/datasets/plhalvorsen/kvasir-v2-a-gastrointestinal-tract-dataset
+  CLI: kaggle datasets download -d plhalvorsen/kvasir-v2-a-gastrointestinal-tract-dataset --unzip
+
+- PAD-UFES-20 (Da liễu lâm sàng, 6 lớp - ~3.60 GB):
+  URL: https://www.kaggle.com/datasets/mahdavi1202/skin-cancer
+  CLI: kaggle datasets download -d mahdavi1202/skin-cancer --unzip
+
+- RSNA Pneumonia Detection Challenge (X-quang ngực DICOM gốc, 2 lớp & 3 lớp - ~3.96 GB):
+  URL: https://www.kaggle.com/competitions/rsna-pneumonia-detection-challenge
+  CLI: kaggle competitions download -c rsna-pneumonia-detection-challenge
+  (Lưu ý: Cần đăng nhập Kaggle và bấm "Join Competition / Accept Rules" trước khi tải)
+
+- BreakHis (Mô bệnh học vú, 8 lớp & nhị phân - ~4.28 GB):
+  URL: https://www.kaggle.com/datasets/ambarish/breakhis
+  CLI: kaggle datasets download -d ambarish/breakhis --unzip
+
+- APTOS 2019 (Đáy mắt bệnh võng mạc ĐTĐ, 5 mức độ - ~8.60 GB):
+  URL: https://www.kaggle.com/datasets/mariaherrerot/aptos2019
+  CLI: kaggle datasets download -d mariaherrerot/aptos2019 --unzip
+
+- ISIC 2019 (Soi da dermoscopy, 8 lớp - ~9.77 GB):
+  URL: https://www.kaggle.com/datasets/andrewmvd/isic-2019
+  CLI: kaggle datasets download -d andrewmvd/isic-2019 --unzip
