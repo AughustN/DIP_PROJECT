@@ -1,0 +1,32 @@
+# Model Configurations for MedSigLIP and SigLIP-400M Benchmarking
+
+models:
+  medsiglip:
+    name: "MedSigLIP"
+    hf_id: "google/medsiglip-448"
+    architecture: "ViT-SO400M"
+    image_size: 448
+    patch_size: 14
+    embed_dim: 1152
+    max_text_tokens: 64
+    gated: true
+    loss: "sigmoid"
+    description: "Medical domain-adapted vision-language foundation model by Google Health."
+
+  siglip_400m:
+    name: "SigLIP-400M"
+    hf_id: "google/siglip-so400m-patch14-384"
+    architecture: "ViT-SO400M"
+    image_size: 384
+    patch_size: 14
+    embed_dim: 1152
+    max_text_tokens: 64
+    gated: false
+    loss: "sigmoid"
+    description: "General-domain vision-language foundation model by Google (WebLI pre-trained)."
+
+inference:
+  precision: "bfloat16"   # or "float16"
+  batch_size: 32
+  num_workers: 4
+  device: "cuda"

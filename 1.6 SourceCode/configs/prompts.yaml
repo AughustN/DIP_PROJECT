@@ -1,0 +1,41 @@
+# Prompt Templates for Zero-Shot Classification Evaluation
+
+generic_prompts:
+  - "a photo of a {label}."
+  - "an image showing {label}."
+  - "a picture of {label}."
+
+medical_domain_prompts:
+  radiology:
+    - "a chest x-ray showing {label}."
+    - "a chest radiograph with findings of {label}."
+    - "presence of {label} on frontal chest radiograph."
+    - "a clinical radiograph indicating {label}."
+
+  dermatology:
+    - "a dermatoscopic photograph showing {label}."
+    - "a dermoscopy image of {label}, a type of skin lesion."
+    - "a clinical photograph of skin lesion identified as {label}."
+    - "a close-up dermoscopy view of {label}."
+
+  histopathology:
+    - "a histopathological image showing {label}."
+    - "a hematoxylin and eosin (H&E) stained tissue slide of {label}."
+    - "microscopic view of {label} tissue architecture."
+    - "histopathology section with {label}."
+
+  hematology:
+    - "a microscopic image of a {label} in peripheral blood smear."
+    - "a stained blood smear micrograph showing a {label}."
+    - "microscopy view of a human blood cell identified as {label}."
+
+  ophthalmology:
+    - "a color fundus photograph of {label}."
+    - "a retinal fundus photograph showing {label}."
+    - "an ophthalmic image of retina showing signs of {label}."
+    - "fundus image indicating diabetic retinopathy stage: {label}."
+
+  endoscopy:
+    - "a gastrointestinal endoscopy image showing {label}."
+    - "an endoscopic photograph of {label} in digestive tract."
+    - "video capsule endoscopy frame showing {label}."

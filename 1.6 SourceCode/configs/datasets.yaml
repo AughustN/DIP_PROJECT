@@ -1,0 +1,107 @@
+# Dataset Specifications for Benchmark Suite
+
+sanity_check_suite:
+  pneumoniamnist:
+    name: "PneumoniaMNIST"
+    modality: "radiology"
+    num_classes: 2
+    classes: ["normal", "pneumonia"]
+    type: "binary"
+
+  dermamnist:
+    name: "DermaMNIST"
+    modality: "dermatology"
+    num_classes: 7
+    classes:
+      - "actinic keratosis"
+      - "basal cell carcinoma"
+      - "benign keratosis"
+      - "dermatofibroma"
+      - "melanocytic nevus"
+      - "melanoma"
+      - "vascular lesion"
+    type: "multi-class"
+
+  pathmnist:
+    name: "PathMNIST"
+    modality: "histopathology"
+    num_classes: 9
+    classes:
+      - "adipose tissue"
+      - "colon mucosa"
+      - "stroma"
+      - "debris"
+      - "lymphocytes"
+      - "cancer-associated stroma"
+      - "smooth muscle"
+      - "normal colon mucosa"
+      - "colorectal adenocarcinoma epithelium"
+    type: "multi-class"
+
+  bloodmnist:
+    name: "BloodMNIST"
+    modality: "hematology"
+    num_classes: 8
+    classes:
+      - "basophil"
+      - "eosinophil"
+      - "erythroblast"
+      - "immature granulocyte"
+      - "lymphocyte"
+      - "monocyte"
+      - "neutrophil"
+      - "platelet"
+    type: "multi-class"
+
+  retinamnist:
+    name: "RetinaMNIST"
+    modality: "ophthalmology"
+    num_classes: 5
+    classes:
+      - "no diabetic retinopathy"
+      - "mild diabetic retinopathy"
+      - "moderate diabetic retinopathy"
+      - "severe diabetic retinopathy"
+      - "proliferative diabetic retinopathy"
+    type: "multi-class"
+
+core_high_res_suite:
+  rsna_pneumonia:
+    name: "RSNA Pneumonia"
+    modality: "radiology"
+    resolution: [1024, 1024]
+    num_classes: 2
+    classes: ["normal", "pneumonia"]
+    kaggle_source: "c/rsna-pneumonia-detection-challenge"
+
+  isic_2019:
+    name: "ISIC 2019"
+    modality: "dermatology"
+    resolution: [1024, 1024]
+    num_classes: 8
+    classes: ["melanoma", "melanocytic nevus", "basal cell carcinoma", "actinic keratosis", "benign keratosis", "dermatofibroma", "vascular lesion", "squamous cell carcinoma"]
+    kaggle_source: "andrewmvd/isic-2019"
+
+  breakhis:
+    name: "BreakHis"
+    modality: "histopathology"
+    resolution: [700, 460]
+    num_classes: 8
+    classes: ["adenosis", "fibroadenoma", "phyllodes tumor", "tubular adenoma", "ductal carcinoma", "lobular carcinoma", "mucinous carcinoma", "papillary carcinoma"]
+    kaggle_source: "ambarish/breakhis"
+
+  aptos_2019:
+    name: "APTOS 2019"
+    modality: "ophthalmology"
+    resolution: [1024, 1024]
+    num_classes: 5
+    classes: ["no DR", "mild DR", "moderate DR", "severe DR", "proliferative DR"]
+    kaggle_source: "c/aptos2019-blindness-detection"
+
+  kvasir_v2:
+    name: "Kvasir v2"
+    modality: "endoscopy"
+    resolution: [720, 576]
+    num_classes: 8
+    classes: ["esophagitis", "dyed-lifted-polyps", "dyed-resection-margins", "normal-cecum", "normal-pylorus", "normal-z-line", "polyps", "ulcerative-colitis"]
+    kaggle_source: "plhalvorsen/kvasir-v2-a-gastrointestinal-tract-dataset"
