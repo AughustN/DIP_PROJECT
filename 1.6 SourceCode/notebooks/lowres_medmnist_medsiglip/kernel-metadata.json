@@ -1,0 +1,17 @@
+{
+  "id": "todatto/medsiglip-medmnist-benchmark",
+  "title": "MedSigLIP MedMNIST Benchmark",
+  "code_file": "kaggle_medsiglip_benchmark.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": [
+    "todatto/medmnist-v2-suite"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
